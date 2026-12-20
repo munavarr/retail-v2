@@ -5,7 +5,7 @@ import {
   useRouter,
 } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ArrowLeft, Package, Pencil } from 'lucide-react-native';
+import { ArrowLeft, Package, Pencil, SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -155,6 +155,12 @@ export default function ProductDetailsScreen() {
               </Text>
             )}
           </View>
+          {product.is_active && product.track_inventory && (
+            <Pressable accessibilityRole="button" style={styles.adjustButton} onPress={() => router.push(`/inventory/adjustment?productId=${product.id}`)}>
+              <SlidersHorizontal size={18} color={colors.background} />
+              <Text style={styles.adjustButtonText}>Adjust Stock</Text>
+            </Pressable>
+          )}
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>
               Pricing
@@ -286,6 +292,8 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
   },
+  adjustButton: { marginTop: 16, backgroundColor: colors.primary, borderRadius: 8, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  adjustButtonText: { color: colors.background, fontWeight: '700' },
   stockValue: {
     fontSize: 24,
     fontWeight: '700',
