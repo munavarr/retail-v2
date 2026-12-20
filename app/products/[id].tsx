@@ -5,7 +5,7 @@ import {
   useRouter,
 } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ArrowLeft, Package, Pencil, SlidersHorizontal } from 'lucide-react-native';
+import { ArrowLeft, History, Package, Pencil, SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -161,6 +161,10 @@ export default function ProductDetailsScreen() {
               <Text style={styles.adjustButtonText}>Adjust Stock</Text>
             </Pressable>
           )}
+          <Pressable accessibilityRole="button" style={styles.historyButton} onPress={() => router.push(`/inventory/history?productId=${product.id}`)}>
+            <History size={18} color={colors.text} />
+            <Text style={styles.historyButtonText}>Stock History</Text>
+          </Pressable>
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>
               Pricing
@@ -294,6 +298,8 @@ const styles = StyleSheet.create({
   },
   adjustButton: { marginTop: 16, backgroundColor: colors.primary, borderRadius: 8, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   adjustButtonText: { color: colors.background, fontWeight: '700' },
+  historyButton: { marginTop: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  historyButtonText: { color: colors.text, fontWeight: '700' },
   stockValue: {
     fontSize: 24,
     fontWeight: '700',
