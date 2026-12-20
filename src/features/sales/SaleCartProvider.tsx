@@ -8,15 +8,16 @@ import {
   removeCartItem,
   setCustomerName,
   updateCartItem,
+  type SellingUnit,
 } from './sales.cart';
 import type { SaleCartState } from './sales.types';
 
 interface SaleCartContextValue {
   state: SaleCartState;
   totalPaise: number;
-  addProduct: (product: Product, quantity?: number) => void;
-  updateProduct: (product: Product, quantity: number) => void;
-  removeProduct: (productId: number) => void;
+  addProduct: (product: Product, unit: SellingUnit, quantity?: number) => string | null;
+  updateProduct: (product: Product, unit: SellingUnit, quantity: number, item: SaleCartState['items'][number]) => string | null;
+  removeProduct: (item: SaleCartState['items'][number]) => void;
   setCustomer: (name: string) => void;
 }
 
@@ -27,9 +28,9 @@ export function SaleCartProvider({ children }: PropsWithChildren): ReactElement 
   const value = useMemo<SaleCartContextValue>(() => ({
     state,
     totalPaise: getCartTotalPaise(state),
-    addProduct: (product, quantity) => setState((current) => addCartItem(current, product, quantity)),
-    updateProduct: (product, quantity) => setState((current) => updateCartItem(current, product, quantity)),
-    removeProduct: (productId) => setState((current) => removeCartItem(current, productId)),
+    addProduct: (product, unit, quantity) => { try { setState(current => addCartItem(current, product, unit, quantity)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to add item.'; } },
+    updateProduct: (product, unit, quantity, item) => { try { setState(current => updateCartItem(current, product, unit, quantity, item)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to update item.'; } },
+    removeProduct: (item) => setState(current => removeCartItem(current, item)),
     setCustomer: (name) => setState((current) => setCustomerName(current, name)),
   }), [state]);
 

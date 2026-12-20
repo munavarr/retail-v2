@@ -4,7 +4,11 @@ export interface SaleCartItem {
   productId: number;
   productName: string;
   unit: string;
+  sellingUnitId: number;
+  conversionRate: number;
   quantity: number;
+  primaryQuantity: number;
+  trackInventory: boolean;
   sellingPricePaise: number;
   lineTotalPaise: number;
   availableQuantity: number;
