@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createDatabase } from './helpers/database.mjs';
+
+const { migrateDatabase } = await import('../src/database/migrations/index.ts');
+const { createProduct } = await import('../src/features/products/products.repository.ts');
+const { createPurchase } = await import('../src/features/purchases/purchases.repository.ts');
+
+async function setup(t) {
+  const db = createDatabase(t); await migrateDatabase(db);
+  const productId = await createProduct(db, { name: 'Oil', unitId: 1, purchasePrice: 100, sellingPrice: 200, openingStock: 0 });
+  return { db, productId };
+}
+
+test('purchase requires supplier for unpaid balance and rolls back', async (t) => {
+  const { db, productId } = await setup(t);
+  await assert.rejects(createPurchase(db, { purchaseRequestId: 'p-1', items: [{ productId, unitId: 1, quantity: 2, unitCost: 100 }] }), /Supplier/);
+  assert.equal((await db.getFirstAsync('SELECT COUNT(*) count FROM purchases')).count, 0);
+  await db.runAsync("INSERT INTO suppliers (name) VALUES ('Acme')");
+  const purchase = await createPurchase(db, { purchaseRequestId: 'p-1', supplierId: 1, items: [{ productId, unitId: 1, quantity: 2, unitCost: 100 }], payments: [{ amount: 100, paymentMethod: 'cash' }] });
+  assert.equal(purchase.outstanding, 100);
+  assert.equal((await db.getFirstAsync('SELECT quantity FROM product_stock WHERE product_id=?', [productId])).quantity, 2);
+});
+
+test('purchase request is idempotent and secondary unit normalizes inventory cost', async (t) => {
+  const { db, productId } = await setup(t);
+  await db.runAsync("UPDATE products SET secondary_unit_id=2, conversion_rate=5 WHERE id=?", [productId]);
+  const input = { purchaseRequestId: 'p-2', items: [{ productId, unitId: 2, quantity: 2, unitCost: 500, updatePurchasePrice: true }], payments: [{ amount: 1000, paymentMethod: 'upi' }] };
+  const first = await createPurchase(db, input); assert.deepEqual(await createPurchase(db, input), first);
+  assert.equal((await db.getFirstAsync('SELECT purchase_price FROM products WHERE id=?', [productId])).purchase_price, 100);
+  assert.equal((await db.getFirstAsync('SELECT quantity,unit_cost FROM stock_movements WHERE purchase_item_id IS NOT NULL')).quantity, 10);
+});
