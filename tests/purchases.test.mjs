@@ -48,3 +48,16 @@ test('history uses camelCase fields and date filters', async (t) => {
   assert.equal(result.purchases[0].purchaseNumber.startsWith('PUR-'), true);
   assert.equal('purchase_number' in result.purchases[0], false);
 });
+
+test('idempotency fingerprint covers purchase metadata, payments, and price opt-in', async (t) => {
+  const { db, productId } = await setup(t);
+  await db.runAsync("INSERT INTO suppliers (name) VALUES ('Acme')");
+  const base = { purchaseRequestId: 'fingerprint', supplierId: 1, supplierInvoiceNumber: 'INV-1', purchaseDate: '2024-02-01', notes: 'note', items: [{ productId, unitId: 1, quantity: 1, unitCost: 100, updatePurchasePrice: false }], payments: [{ amount: 100, paymentMethod: 'cash', referenceNumber: 'ref', notes: 'paid' }] };
+  await createPurchase(db, base);
+  for (const change of [
+    { supplierId: null },
+    { supplierInvoiceNumber: 'INV-2' }, { purchaseDate: '2024-02-02' }, { notes: 'changed' },
+    { payments: [{ amount: 100, paymentMethod: 'upi' }] },
+    { items: [{ ...base.items[0], updatePurchasePrice: true }] },
+  ]) await assert.rejects(createPurchase(db, { ...base, ...change }), /different purchase/);
+});

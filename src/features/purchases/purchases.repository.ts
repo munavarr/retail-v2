@@ -7,6 +7,14 @@ interface PurchaseProductRow { id: number; name: string; unit_id: number; second
 const validId = (v: number) => Number.isSafeInteger(v) && v > 0;
 const validQty = (v: number) => Number.isFinite(v) && v > 0 && /^\d+(\.\d{1,6})?$/.test(String(v));
 const validDate = (v?: string) => v == null || (v.trim() !== '' && !Number.isNaN(Date.parse(v)));
+const requestFingerprint = (input: CreatePurchaseInput) => JSON.stringify({
+  supplierId: input.supplierId ?? null,
+  supplierInvoiceNumber: input.supplierInvoiceNumber?.trim() || null,
+  purchaseDate: input.purchaseDate ?? null,
+  notes: input.notes?.trim() || null,
+  items: input.items.map((item) => ({ productId: item.productId, unitId: item.unitId, quantity: item.quantity, unitCost: item.unitCost, updatePurchasePrice: Boolean(item.updatePurchasePrice) })),
+  payments: (input.payments ?? []).map((payment) => ({ amount: payment.amount, paymentMethod: payment.paymentMethod, referenceNumber: payment.referenceNumber?.trim() || null, notes: payment.notes?.trim() || null })),
+});
 function pageArgs(page: number, pageSize: number) { if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize >= 200) throw new Error('Invalid pagination.'); }
 
 export async function createPurchase(db: SQLiteDatabase, input: CreatePurchaseInput): Promise<{ id: number; purchaseNumber: string; total: number; outstanding: number }> {
@@ -17,8 +25,10 @@ export async function createPurchase(db: SQLiteDatabase, input: CreatePurchaseIn
   for (const p of payments) if (!Number.isSafeInteger(p.amount) || p.amount <= 0 || !METHODS.includes(p.paymentMethod)) throw new Error('Invalid payment.');
   let result!: { id: number; purchaseNumber: string; total: number; outstanding: number };
   await db.withExclusiveTransactionAsync(async (tx) => {
-    const prior = await tx.getFirstAsync<{ id: number; purchase_number: string; total: number }>('SELECT id, purchase_number, total FROM purchases WHERE purchase_request_id = ?', [input.purchaseRequestId]);
+    const fingerprint = requestFingerprint(input);
+    const prior = await tx.getFirstAsync<{ id: number; purchase_number: string; total: number; purchase_request_fingerprint: string | null }>('SELECT id, purchase_number, total, purchase_request_fingerprint FROM purchases WHERE purchase_request_id = ?', [input.purchaseRequestId]);
     if (prior) {
+      if (prior.purchase_request_fingerprint && prior.purchase_request_fingerprint !== fingerprint) throw new Error('Purchase request ID was already used for a different purchase.');
       const storedItems = await tx.getAllAsync<{ product_id: number; purchase_unit_id: number; quantity: number; unit_cost: number }>('SELECT product_id,purchase_unit_id,quantity,unit_cost FROM purchase_items WHERE purchase_id=? ORDER BY id', [prior.id]);
       const requestedItems = input.items.map((item) => [item.productId, item.unitId, item.quantity, item.unitCost]);
       if (JSON.stringify(storedItems.map((item) => [item.product_id, item.purchase_unit_id, item.quantity, item.unit_cost])) !== JSON.stringify(requestedItems)) throw new Error('Purchase request ID was already used for a different purchase.');
@@ -43,7 +53,7 @@ export async function createPurchase(db: SQLiteDatabase, input: CreatePurchaseIn
     }
     const paid = payments.reduce((s, p) => s + p.amount, 0); if (!Number.isSafeInteger(paid)) throw new Error('Payment total is too large.'); if (paid > total) throw new Error('Payments cannot exceed purchase total.'); if (paid < total && !supplier) throw new Error('Supplier is required for an outstanding balance.');
     const number = `PUR-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-    const purchase = await tx.runAsync('INSERT INTO purchases (purchase_number,purchase_request_id,supplier_invoice_number,supplier_id,supplier_name_snapshot,subtotal,total,notes,purchase_date) VALUES (?,?,?,?,?,?,?, ?, COALESCE(?,CURRENT_TIMESTAMP))', [number,input.purchaseRequestId,input.supplierInvoiceNumber?.trim() || null,input.supplierId ?? null,supplier?.name ?? null,total,total,input.notes?.trim() || null,input.purchaseDate ?? null]);
+    const purchase = await tx.runAsync('INSERT INTO purchases (purchase_number,purchase_request_id,purchase_request_fingerprint,supplier_invoice_number,supplier_id,supplier_name_snapshot,subtotal,total,notes,purchase_date) VALUES (?,?,?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))', [number,input.purchaseRequestId,fingerprint,input.supplierInvoiceNumber?.trim() || null,input.supplierId ?? null,supplier?.name ?? null,total,total,input.notes?.trim() || null,input.purchaseDate ?? null]);
     for (const [index, line] of lines.entries()) { const item = input.items[index]; const rate = item.unitId === line.p.unit_id ? 1 : line.p.conversion_rate!; const row = await tx.runAsync('INSERT INTO purchase_items (purchase_id,product_id,product_name,unit_name,quantity,unit_cost,total,purchase_unit_id,conversion_rate,primary_quantity) VALUES (?,?,?,?,?,?,?,?,?,?)', [purchase.lastInsertRowId,line.p.id,line.p.name,line.unit.name,item.quantity,line.cost,line.total,item.unitId,rate,line.primary]); await tx.runAsync("INSERT INTO stock_movements (product_id,purchase_item_id,type,quantity,unit_cost,reference_id) VALUES (?,?,'purchase',?,?,?)", [line.p.id,row.lastInsertRowId,line.primary,Math.round(line.cost / rate),input.purchaseRequestId]); }
     for (const p of payments) await tx.runAsync('INSERT INTO purchase_payments (purchase_id,amount,payment_method,reference_number,notes) VALUES (?,?,?,?,?)', [purchase.lastInsertRowId,p.amount,p.paymentMethod,p.referenceNumber?.trim() || null,p.notes?.trim() || null]);
     result = { id: purchase.lastInsertRowId, purchaseNumber: number, total, outstanding: total - paid };

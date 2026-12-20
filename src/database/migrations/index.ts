@@ -10,6 +10,7 @@ import { migrateStockAdjustmentIdempotency } from './008-stock-adjustment-idempo
 import { migrateStockAdjustmentUnit } from './009-stock-adjustment-unit';
 import { migrateSupplierEmail } from './010-supplier-email';
 import { migratePurchaseSnapshots } from './011-purchase-snapshots';
+import { migratePurchaseIdempotency } from './012-purchase-idempotency';
 
 export { migrateProductsInventory } from './004-products-inventory';
 
@@ -37,6 +38,7 @@ const migrations = [
   { version: 9, up: (db: SQLiteDatabase) => migrateStockAdjustmentUnit(db) },
   { version: 10, up: (db: SQLiteDatabase) => migrateSupplierEmail(db) },
   { version: 11, up: (db: SQLiteDatabase) => migratePurchaseSnapshots(db) },
+  { version: 12, up: (db: SQLiteDatabase) => migratePurchaseIdempotency(db) },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
