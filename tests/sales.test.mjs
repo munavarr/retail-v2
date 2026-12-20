@@ -4,7 +4,7 @@ import { createDatabase } from './helpers/database.mjs';
 
 const { migrateDatabase } = await import('../src/database/migrations/index.ts');
 const { createProduct, updateProduct } = await import('../src/features/products/products.repository.ts');
-const { createSale, getSaleReceipt } = await import('../src/features/sales/sales.repository.ts');
+const { createSale, getSaleReceipt, getSalesHistory } = await import('../src/features/sales/sales.repository.ts');
 const base = { name: 'Oil', sku: 'OIL-1', unitId: 1, purchasePrice: 100, sellingPrice: 200, secondaryUnitId: 2, conversionRate: 5, secondarySellingPrice: 900, openingStock: 10 };
 const item = (productId, sellingUnitId, quantity, price, conversionRate) => ({ productId, productName: 'stale name', unit: 'stale unit', sellingUnitId, conversionRate, quantity, primaryQuantity: 0, trackInventory: true, sellingPricePaise: price, lineTotalPaise: 0, availableQuantity: 0 });
 
@@ -40,4 +40,20 @@ test('sale failures roll back, reject stale prices and insufficient combined sto
   assert.equal(await db.getFirstAsync('SELECT COUNT(*) AS count FROM sales').then(r => r.count), 0);
   assert.equal((await db.getFirstAsync('SELECT quantity FROM product_stock WHERE product_id = ?', [id])).quantity, 10);
   await assert.rejects(createSale(db, { saleRequestId: 'req-invalid', items: [item(id, 99, 1, 200, 1)], paymentMethod: 'cash' }), /unit/);
+});
+
+test('sales history searches, filters, orders and paginates in the database', async (t) => {
+  const { db, id } = await setup(t);
+  const saleA = await createSale(db, { saleRequestId: 'history-a', customerName: 'Zed Stores', items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash' });
+  const saleB = await createSale(db, { saleRequestId: 'history-b', customerName: 'Alpha Stores', items: [item(id, 1, 1, 200, 1)], paymentMethod: 'upi' });
+  const saleC = await createSale(db, { saleRequestId: 'history-c', customerName: 'Beta Stores', items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash' });
+  await db.runAsync("UPDATE sales SET sale_date = CASE id WHEN ? THEN '2026-01-01 10:00:00' WHEN ? THEN '2026-01-02 10:00:00' ELSE '2026-01-02 10:00:00' END", [saleA.id, saleB.id]);
+
+  const ordered = await getSalesHistory(db, {}, 0, 2);
+  assert.deepEqual(ordered.sales.map((sale) => sale.id), [saleC.id, saleB.id]);
+  assert.equal(ordered.hasMore, true);
+  assert.deepEqual((await getSalesHistory(db, {}, 1, 2)).sales.map((sale) => sale.id), [saleA.id]);
+  assert.equal((await getSalesHistory(db, { search: 'alpha' })).sales[0].id, saleB.id);
+  assert.deepEqual((await getSalesHistory(db, { paymentMethod: 'cash' })).sales.map((sale) => sale.id), [saleC.id, saleA.id]);
+  assert.deepEqual((await getSalesHistory(db, { fromDate: '2026-01-02', toDate: '2026-01-02' })).sales.map((sale) => sale.id), [saleC.id, saleB.id]);
 });

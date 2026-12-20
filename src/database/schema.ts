@@ -1,6 +1,6 @@
 export const DATABASE_NAME = 'retail.db';
 
-export const DATABASE_VERSION = 6;
+export const DATABASE_VERSION = 7;
 
 export const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS settings (
@@ -230,6 +230,9 @@ export const SCHEMA_V1 = `
 
   CREATE INDEX idx_sales_customer
     ON sales(customer_id);
+
+  CREATE INDEX idx_sale_payments_method_sale
+    ON sale_payments(payment_method, sale_id);
 
   CREATE INDEX idx_sale_items_sale
     ON sale_items(sale_id);

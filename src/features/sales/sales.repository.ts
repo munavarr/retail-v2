@@ -1,13 +1,76 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getProducts } from '../products/products.repository';
 import type { Product } from '../products/products.types';
-import type { CreateSaleInput } from './sales.types';
+import type { CreateSaleInput, PaymentMethod, SaleHistory, SaleHistoryFilters } from './sales.types';
 
 export interface SaleProductPage { products: Product[]; page: number; pageSize: number; hasMore: boolean; }
 export async function searchSaleProducts(db: SQLiteDatabase, search: string, page = 0, pageSize = 20): Promise<SaleProductPage> {
   if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize >= 200) throw new Error('Invalid pagination.');
   const products = await getProducts(db, { search, limit: pageSize + 1, offset: page * pageSize });
   return { products: products.slice(0, pageSize), page, pageSize, hasMore: products.length > pageSize };
+}
+
+export interface SaleHistoryPage {
+  sales: SaleHistory[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+export async function getSalesHistory(
+  db: SQLiteDatabase,
+  filters: SaleHistoryFilters = {},
+  page = 0,
+  pageSize = 20,
+): Promise<SaleHistoryPage> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize >= 200) {
+    throw new Error('Invalid pagination.');
+  }
+  if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
+    throw new Error('Invalid date range.');
+  }
+
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+  const search = filters.search?.trim();
+  if (search) {
+    conditions.push('(s.invoice_number LIKE ? OR COALESCE(s.customer_name_snapshot, \'\') LIKE ?)');
+    const pattern = `%${search}%`;
+    params.push(pattern, pattern);
+  }
+  if (filters.fromDate) {
+    conditions.push('s.sale_date >= ?');
+    params.push(filters.fromDate.length === 10 ? `${filters.fromDate} 00:00:00` : filters.fromDate);
+  }
+  if (filters.toDate) {
+    conditions.push('s.sale_date <= ?');
+    params.push(filters.toDate.length === 10 ? `${filters.toDate} 23:59:59.999` : filters.toDate);
+  }
+  if (filters.paymentMethod) {
+    conditions.push('EXISTS (SELECT 1 FROM sale_payments spf WHERE spf.sale_id = s.id AND spf.payment_method = ?)');
+    params.push(filters.paymentMethod);
+  }
+
+  const rows = await db.getAllAsync<{
+    id: number; invoice_number: string; customer_name: string | null;
+    sale_date: string; total_amount: number; payment_method: PaymentMethod | null;
+  }>(`
+    SELECT s.id, s.invoice_number, s.customer_name_snapshot AS customer_name,
+      s.sale_date, s.total AS total_amount,
+      (SELECT sp.payment_method FROM sale_payments sp WHERE sp.sale_id = s.id ORDER BY sp.id LIMIT 1) AS payment_method
+    FROM sales s
+    ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+    ORDER BY s.sale_date DESC, s.id DESC
+    LIMIT ? OFFSET ?
+  `, [...params, pageSize + 1, page * pageSize]);
+
+  return {
+    sales: rows.slice(0, pageSize).map((row) => ({
+      id: row.id, invoiceNumber: row.invoice_number, customerName: row.customer_name,
+      saleDate: row.sale_date, totalAmount: row.total_amount, paymentMethod: row.payment_method,
+    })),
+    page, pageSize, hasMore: rows.length > pageSize,
+  };
 }
 
 export async function createSale(db: SQLiteDatabase, input: CreateSaleInput): Promise<{ id: number; invoiceNumber: string }> {
