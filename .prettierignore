@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+.pnpm-store/
+.cache/
+build/
+dist/
+web-build/
+coverage/
+android/
+ios/
+pnpm-lock.yaml
+expo-env.d.ts
+**/AGENTS.md

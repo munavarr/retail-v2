@@ -1,0 +1,19 @@
+minimumReleaseAgeExclude:
+  - '@expo/config-plugins@59.0.2 || 59.0.3'
+  - '@expo/config-types@59.0.2'
+  - expo-file-system@59.0.2 || 59.0.3
+  - expo-sharing@59.0.2 || 59.0.3
+  - '@expo/log-box@59.0.3'
+  - '@expo/metro-runtime@59.0.3'
+  - expo-dev-client@59.0.2
+  - expo-dev-launcher@59.0.2
+  - expo-dev-menu-interface@59.0.1
+  - expo-dev-menu@59.0.1
+  - expo-font@59.0.1
+  - expo-router@59.0.3 || 59.0.4 || 59.0.5
+  - expo-splash-screen@59.0.2 || 59.0.3
+  - expo-sqlite@59.0.3
+  - '@expo/image-utils@0.13.1'
+  - '@expo/plist@0.11.1'
+  - expo-constants@59.0.1
+  - expo-linking@59.0.1
