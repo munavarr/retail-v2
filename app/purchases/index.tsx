@@ -23,7 +23,9 @@ const validDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00`);
   return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+    date.getFullYear() === Number(value.slice(0, 4)) &&
+    date.getMonth() + 1 === Number(value.slice(5, 7)) &&
+    date.getDate() === Number(value.slice(8, 10))
   );
 };
 const dateLabel = (value: string) => value.slice(0, 10);
@@ -36,8 +38,10 @@ export default function PurchasesScreen() {
   const [toDate, setToDate] = useState('');
   const [items, setItems] = useState<PurchaseHistory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMoreState, setLoadingMoreState] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filterError, setFilterError] = useState<string | null>(null);
   const [query, setQuery] = useState({ search: '', fromDate: '', toDate: '' });
   const loadingMore = useRef(false);
   const refreshingRef = useRef(false);
@@ -60,19 +64,27 @@ export default function PurchasesScreen() {
         (loadingMore.current || refreshingRef.current || !hasMore.current)
       )
         return;
-      if (!validDate(query.fromDate) && query.fromDate !== '') return;
-      if (!validDate(query.toDate) && query.toDate !== '') return;
-      if (query.fromDate && query.toDate && query.fromDate > query.toDate) {
-        setError('From date must be on or before To date.');
-        setLoading(false);
+      const invalidDate =
+        (query.fromDate !== '' && !validDate(query.fromDate)) ||
+        (query.toDate !== '' && !validDate(query.toDate));
+      if (invalidDate) {
+        setFilterError('Enter dates as YYYY-MM-DD.');
+        if (reset) setLoading(false);
         return;
       }
+      if (query.fromDate && query.toDate && query.fromDate > query.toDate) {
+        setFilterError('From date must be on or before To date.');
+        if (reset) setLoading(false);
+        return;
+      }
+      setFilterError(null);
       const token = ++generation.current;
       if (reset) {
         refreshingRef.current = true;
         setRefreshing(true);
       } else {
         loadingMore.current = true;
+        setLoadingMoreState(true);
       }
       if (reset) setLoading(true);
       try {
@@ -104,6 +116,7 @@ export default function PurchasesScreen() {
           setLoading(false);
           setRefreshing(false);
           loadingMore.current = false;
+          setLoadingMoreState(false);
           refreshingRef.current = false;
         }
       }
@@ -111,24 +124,25 @@ export default function PurchasesScreen() {
     [db, query],
   );
 
-  useEffect(() => {
-    itemsRef.current = [];
-    hasMore.current = true;
-    void Promise.resolve().then(() => load(true));
-  }, [load, query]);
-
   useFocusEffect(
     useCallback(() => {
+      itemsRef.current = [];
+      hasMore.current = true;
       void load(true);
+      return () => {
+        generation.current += 1;
+        loadingMore.current = false;
+        refreshingRef.current = false;
+      };
     }, [load]),
   );
 
   const status = (purchase: PurchaseHistory) =>
-    purchase.paidAmount <= 0
-      ? (['Unpaid', styles.unpaid] as const)
-      : purchase.outstandingAmount > 0
+    purchase.outstandingAmount <= 0
+      ? (['Paid', styles.paid] as const)
+      : purchase.paidAmount > 0
         ? (['Partially Paid', styles.partial] as const)
-        : (['Paid', styles.paid] as const);
+        : (['Unpaid', styles.unpaid] as const);
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
@@ -202,6 +216,7 @@ export default function PurchasesScreen() {
           )}
         </View>
       </View>
+      {filterError && <Text style={styles.filterError}>{filterError}</Text>}
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
@@ -229,6 +244,21 @@ export default function PurchasesScreen() {
               )}
             </View>
           )
+        }
+        ListFooterComponent={
+          items.length > 0 ? (
+            <View style={styles.footer}>
+              {loadingMoreState && <ActivityIndicator color={colors.primary} />}
+              {!loadingMoreState && error && (
+                <>
+                  <Text style={styles.stateText}>{error}</Text>
+                  <Pressable onPress={() => void load(false)}>
+                    <Text style={styles.retry}>Retry</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+          ) : undefined
         }
         renderItem={({ item }) => {
           const [label, badge] = status(item);
@@ -363,4 +393,6 @@ const styles = StyleSheet.create({
   state: { alignItems: 'center', gap: 10 },
   stateText: { color: colors.secondary, textAlign: 'center' },
   retry: { color: colors.primary, fontWeight: '600' },
+  filterError: { paddingHorizontal: 12, color: colors.danger, fontSize: 12 },
+  footer: { alignItems: 'center', gap: 8, padding: 16 },
 });
