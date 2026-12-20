@@ -67,6 +67,8 @@ export default function StockHistoryScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loadingMore = useRef(false);
+  const loadingRef = useRef(true);
+  const refreshingRef = useRef(false);
   const generation = useRef(0);
   const itemsRef = useRef<StockMovement[]>([]);
   const hasMoreRef = useRef(true);
@@ -79,11 +81,23 @@ export default function StockHistoryScreen() {
         setError('Invalid product.');
         return;
       }
-      if (!reset && (loadingMore.current || !hasMoreRef.current)) return;
+      if (
+        !reset &&
+        (loadingMore.current ||
+          loadingRef.current ||
+          refreshingRef.current ||
+          !hasMoreRef.current)
+      )
+        return;
       if (!reset) loadingMore.current = true;
       const token = ++generation.current;
-      if (reset) setRefreshing(true);
-      else setLoading(true);
+      if (reset) {
+        refreshingRef.current = true;
+        setRefreshing(true);
+      } else {
+        loadingRef.current = true;
+        setLoading(true);
+      }
       try {
         const [p, s, movements] = await Promise.all([
           reset || !productRef.current
@@ -116,6 +130,8 @@ export default function StockHistoryScreen() {
         if (token === generation.current) {
           setLoading(false);
           setRefreshing(false);
+          loadingRef.current = false;
+          refreshingRef.current = false;
           loadingMore.current = false;
         }
       }
@@ -126,7 +142,15 @@ export default function StockHistoryScreen() {
     itemsRef.current = [];
     productRef.current = null;
     hasMoreRef.current = true;
-    void Promise.resolve().then(() => load(true));
+    void Promise.resolve().then(() => {
+      setProduct(null);
+      setItems([]);
+      void load(true);
+    });
+    return () => {
+      generation.current += 1;
+      loadingMore.current = false;
+    };
   }, [load]);
   const groups = useMemo(() => {
     const result: { key: string; label: string; data: StockMovement[] }[] = [];
@@ -207,11 +231,9 @@ export default function StockHistoryScreen() {
               </View>
               <Text style={s.muted}>
                 {timeLabel(item.movement.created_at)}
-                {item.movement.reason && item.movement.type !== 'adjustment'
-                  ? ` · ${item.movement.reason}`
-                  : item.movement.reason
-                    ? ` · ${item.movement.reason}`
-                    : ''}
+                {item.movement.type === 'adjustment' && item.movement.reason
+                  ? ` · Reason: ${item.movement.reason}`
+                  : ''}
               </Text>
               {reference(item.movement) && (
                 <Text style={s.muted}>
@@ -239,7 +261,14 @@ export default function StockHistoryScreen() {
           )
         }
         ListFooterComponent={
-          loading && items.length > 0 ? (
+          error && items.length > 0 ? (
+            <View style={s.footerError}>
+              <Text style={s.error}>{error}</Text>
+              <Pressable onPress={() => void load(false)}>
+                <Text style={s.retry}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : loading && items.length > 0 ? (
             <ActivityIndicator color={C.primary} />
           ) : undefined
         }
@@ -280,4 +309,5 @@ const s = StyleSheet.create({
   empty: { paddingTop: 60, alignItems: 'center', color: C.muted },
   error: { color: C.error, textAlign: 'center' },
   retry: { color: C.primary, fontWeight: '700', marginTop: 10 },
+  footerError: { alignItems: 'center', paddingVertical: 16, gap: 4 },
 });
