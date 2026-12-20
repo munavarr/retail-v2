@@ -86,6 +86,9 @@ export function ProductForm({
         units.find((unit) => unit.value === 'pcs')?.value ?? '',
       ),
   );
+  const automaticSecondaryPrice = values.sellingPrice && values.conversionRate
+    ? (Number(values.sellingPrice) * Number(values.conversionRate)).toFixed(2)
+    : '';
 
   const [originalValues, setOriginalValues] = useState(() =>
     JSON.stringify(values),
@@ -551,6 +554,7 @@ export function ProductForm({
 
                 if (!value) {
                   updateField('conversionRate', '');
+                  updateField('secondarySellingPrice', '');
                 }
               }}
               placeholder="None"
@@ -638,7 +642,7 @@ export function ProductForm({
             {values.secondaryUnitId !== '' && (
               <FormField
                 label="Secondary selling price (₹)"
-                value={values.secondarySellingPrice}
+                value={values.secondarySellingPrice || automaticSecondaryPrice}
                 onChangeText={(value) => updateField('secondarySellingPrice', value)}
                 placeholder="Auto-calculated"
                 keyboardType="decimal-pad"

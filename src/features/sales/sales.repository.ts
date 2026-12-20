@@ -20,7 +20,7 @@ export async function searchSaleProducts(
     throw new Error('Invalid page.');
   }
 
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) {
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize >= 200) {
     throw new Error('Invalid page size.');
   }
 

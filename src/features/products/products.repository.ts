@@ -43,7 +43,6 @@ function validateProduct(input: ProductInput): void {
   if (!Number.isSafeInteger(input.sellingPrice) || input.sellingPrice < 0) {
     throw new Error('Invalid selling price.');
   }
-  const tracked = input.trackInventory ?? true;
   if (input.secondaryUnitId != null && input.secondaryUnitId === input.unitId) throw new Error('Secondary unit must differ from primary unit.');
   if (input.conversionRate != null && (!Number.isFinite(input.conversionRate) || input.conversionRate <= 0)) throw new Error('Invalid conversion rate.');
   if (input.secondarySellingPrice != null && (!Number.isSafeInteger(input.secondarySellingPrice) || input.secondarySellingPrice < 0)) throw new Error('Invalid secondary selling price.');
@@ -59,13 +58,24 @@ function optionalText(value?: string | null): string | null {
   return value?.trim() || null;
 }
 
+async function validateUnitConfiguration(db: SQLiteDatabase, input: ProductInput): Promise<void> {
+  if (input.secondaryUnitId == null) {
+    if (input.conversionRate != null || input.secondarySellingPrice != null) throw new Error('Secondary pricing requires a secondary unit.');
+    return;
+  }
+  if (!(await db.getFirstAsync('SELECT id FROM units WHERE id = ?', [input.secondaryUnitId]))) throw new Error('A valid secondary unit is required.');
+  if (input.conversionRate == null) throw new Error('Conversion rate is required.');
+}
+
 export async function createProduct(
   db: SQLiteDatabase,
   input: CreateProductInput,
 ): Promise<number> {
   validateProduct(input);
+  await validateUnitConfiguration(db, input);
 
-  const openingStock = input.trackInventory === false ? 0 : input.openingStock ?? 0;
+  const openingStock = input.openingStock ?? 0;
+  if (input.trackInventory === false && openingStock !== 0) throw new Error('Opening stock is not allowed for untracked products.');
   const secondaryPrice = input.secondarySellingPrice ?? (input.conversionRate ? Math.round(input.sellingPrice * input.conversionRate) : null);
 
   if (!Number.isFinite(openingStock) || openingStock < 0) {
@@ -137,6 +147,7 @@ export async function updateProduct(
   input: UpdateProductInput,
 ): Promise<void> {
   validateProduct(input);
+  await validateUnitConfiguration(db, input);
 
   await db.withExclusiveTransactionAsync(async (tx) => {
     const existing = await tx.getFirstAsync<{ unit_id: number; secondary_unit_id: number | null; conversion_rate: number | null }>(
@@ -174,6 +185,12 @@ export async function updateProduct(
         [id],
       );
       if (sale) throw new Error('The unit cannot be changed after sales exist.');
+    }
+
+    const current = await tx.getFirstAsync<{ track_inventory: 0 | 1 }>('SELECT track_inventory FROM products WHERE id = ?', [id]);
+    if (current && current.track_inventory !== (input.trackInventory === false ? 0 : 1)) {
+      const activity = await tx.getFirstAsync<{ id: number }>('SELECT id FROM stock_movements WHERE product_id = ? UNION ALL SELECT id FROM sale_items WHERE product_id = ? LIMIT 1', [id, id]);
+      if (activity) throw new Error('Inventory tracking cannot be changed after transactions exist.');
     }
 
     const secondaryPrice = input.secondarySellingPrice ?? (input.conversionRate ? Math.round(input.sellingPrice * input.conversionRate) : null);
@@ -245,18 +262,18 @@ export async function getProducts(
 
   switch (filters.stock) {
     case 'in-stock':
-      conditions.push('COALESCE(s.quantity, 0) > 0');
+      conditions.push('p.track_inventory = 1 AND COALESCE(s.quantity, 0) > 0');
       break;
 
     case 'low-stock':
       conditions.push(`
-        COALESCE(s.quantity, 0) > 0
+        p.track_inventory = 1 AND COALESCE(s.quantity, 0) > 0
         AND COALESCE(s.quantity, 0) <= p.reorder_level
       `);
       break;
 
     case 'out-of-stock':
-      conditions.push('COALESCE(s.quantity, 0) = 0');
+      conditions.push('p.track_inventory = 1 AND COALESCE(s.quantity, 0) = 0');
       break;
   }
 
@@ -293,7 +310,7 @@ export async function getProductSummary(
 
       COALESCE(SUM(
         CASE
-          WHEN COALESCE(s.quantity, 0) > 0
+          WHEN p.track_inventory = 1 AND COALESCE(s.quantity, 0) > 0
             AND COALESCE(s.quantity, 0) <= p.reorder_level
           THEN 1 ELSE 0
         END
@@ -301,7 +318,7 @@ export async function getProductSummary(
 
       COALESCE(SUM(
         CASE
-          WHEN COALESCE(s.quantity, 0) = 0
+          WHEN p.track_inventory = 1 AND COALESCE(s.quantity, 0) = 0
           THEN 1 ELSE 0
         END
       ), 0) AS out_of_stock
