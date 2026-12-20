@@ -1,0 +1,46 @@
+# Dependencies and local caches
+node_modules/
+.pnpm-store/
+.expo/
+.cache/
+.eslintcache
+*.tsbuildinfo
+expo-env.d.ts
+
+# Generated output (keep native project sources and lockfiles)
+dist/
+web-build/
+coverage/
+build/
+ios/Pods/
+ios/DerivedData/
+ios/.xcode.env.local
+*.xcuserstate
+xcuserdata/
+*.apk
+*.aab
+*.ipa
+*.jsbundle
+
+# Local configuration, logs, signing material, and database copies
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.jks
+*.keystore
+!android/app/debug.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+backups/
+.DS_Store
+Thumbs.db
