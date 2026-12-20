@@ -1,6 +1,6 @@
 export const DATABASE_NAME = 'retail.db';
 
-export const DATABASE_VERSION = 9;
+export const DATABASE_VERSION = 10;
 
 export const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS settings (
@@ -56,7 +56,9 @@ export const SCHEMA_V1 = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     phone TEXT,
+    email TEXT,
     address TEXT,
+    gstin TEXT,
     notes TEXT,
     is_active INTEGER NOT NULL DEFAULT 1
       CHECK (is_active IN (0, 1)),
