@@ -1,16 +1,6 @@
-
 import { useRouter } from 'expo-router';
-import {
-  Building2,
-  ChevronRight,
-} from 'lucide-react-native';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Building2, ChevronRight, ShoppingCart } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '../../src/features/dashboard/dashboard.styles';
@@ -19,15 +9,9 @@ export default function MoreScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView
-      style={styles.page}
-      edges={['top', 'left', 'right']}
-    >
+    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <Text
-          accessibilityRole="header"
-          style={styles.title}
-        >
+        <Text accessibilityRole="header" style={styles.title}>
           More
         </Text>
       </View>
@@ -36,42 +20,46 @@ export default function MoreScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.sectionTitle}>
-          Business management
-        </Text>
+        <Text style={styles.sectionTitle}>Business management</Text>
 
         <View style={styles.card}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Purchases"
+            accessibilityHint="View purchase history"
+            onPress={() => router.push('/purchases')}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <View style={styles.icon}>
+              <ShoppingCart size={22} color={colors.primary} />
+            </View>
+            <View style={styles.details}>
+              <Text style={styles.name}>Purchases</Text>
+              <Text style={styles.description}>View purchase history</Text>
+            </View>
+            <ChevronRight size={20} color={colors.secondary} />
+          </Pressable>
+          <View style={styles.divider} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Suppliers"
             accessibilityHint="Manage supplier information"
             onPress={() => router.push('/suppliers')}
-            style={({ pressed }) => [
-              styles.row,
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
             <View style={styles.icon}>
-              <Building2
-                size={22}
-                color={colors.primary}
-              />
+              <Building2 size={22} color={colors.primary} />
             </View>
 
             <View style={styles.details}>
-              <Text style={styles.name}>
-                Suppliers
-              </Text>
+              <Text style={styles.name}>Suppliers</Text>
 
               <Text style={styles.description}>
                 Manage supplier information
               </Text>
             </View>
 
-            <ChevronRight
-              size={20}
-              color={colors.secondary}
-            />
+            <ChevronRight size={20} color={colors.secondary} />
           </Pressable>
         </View>
       </ScrollView>
@@ -143,5 +131,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     backgroundColor: colors.background,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
   },
 });

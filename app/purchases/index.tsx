@@ -1,1 +1,366 @@
-export { default } from '../../src/components/shared/ComingSoonScreen';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { ArrowLeft, Plus, Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors } from '../../src/features/dashboard/dashboard.styles';
+import { getPurchasesHistory } from '../../src/features/purchases/purchases.repository';
+import type { PurchaseHistory } from '../../src/features/purchases/purchases.types';
+import { formatCurrency } from '../../src/utils/currency';
+
+const PAGE_SIZE = 20;
+const validDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00`);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+};
+const dateLabel = (value: string) => value.slice(0, 10);
+
+export default function PurchasesScreen() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [items, setItems] = useState<PurchaseHistory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState({ search: '', fromDate: '', toDate: '' });
+  const loadingMore = useRef(false);
+  const refreshingRef = useRef(false);
+  const generation = useRef(0);
+  const itemsRef = useRef<PurchaseHistory[]>([]);
+  const hasMore = useRef(true);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setQuery({ search: search.trim(), fromDate, toDate }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [fromDate, search, toDate]);
+
+  const load = useCallback(
+    async (reset: boolean) => {
+      if (
+        !reset &&
+        (loadingMore.current || refreshingRef.current || !hasMore.current)
+      )
+        return;
+      if (!validDate(query.fromDate) && query.fromDate !== '') return;
+      if (!validDate(query.toDate) && query.toDate !== '') return;
+      if (query.fromDate && query.toDate && query.fromDate > query.toDate) {
+        setError('From date must be on or before To date.');
+        setLoading(false);
+        return;
+      }
+      const token = ++generation.current;
+      if (reset) {
+        refreshingRef.current = true;
+        setRefreshing(true);
+      } else {
+        loadingMore.current = true;
+      }
+      if (reset) setLoading(true);
+      try {
+        const result = await getPurchasesHistory(
+          db,
+          {
+            search: query.search,
+            fromDate: query.fromDate || undefined,
+            toDate: query.toDate || undefined,
+          },
+          reset ? 0 : Math.floor(itemsRef.current.length / PAGE_SIZE),
+          PAGE_SIZE,
+        );
+        if (token !== generation.current) return;
+        const next = reset
+          ? result.purchases
+          : [...itemsRef.current, ...result.purchases];
+        itemsRef.current = next;
+        setItems(next);
+        hasMore.current = result.hasMore;
+        setError(null);
+      } catch (e) {
+        if (token === generation.current)
+          setError(
+            e instanceof Error ? e.message : 'Unable to load purchase history.',
+          );
+      } finally {
+        if (token === generation.current) {
+          setLoading(false);
+          setRefreshing(false);
+          loadingMore.current = false;
+          refreshingRef.current = false;
+        }
+      }
+    },
+    [db, query],
+  );
+
+  useEffect(() => {
+    itemsRef.current = [];
+    hasMore.current = true;
+    void Promise.resolve().then(() => load(true));
+  }, [load, query]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load(true);
+    }, [load]),
+  );
+
+  const status = (purchase: PurchaseHistory) =>
+    purchase.paidAmount <= 0
+      ? (['Unpaid', styles.unpaid] as const)
+      : purchase.outstandingAmount > 0
+        ? (['Partially Paid', styles.partial] as const)
+        : (['Paid', styles.paid] as const);
+
+  return (
+    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={styles.header}>
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={22} color={colors.text} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title}>
+          Purchases
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="New Purchase"
+          onPress={() => router.push('/purchases/create')}
+          style={styles.newButton}
+        >
+          <Plus size={18} color={colors.surface} />
+          <Text style={styles.newText}>New</Text>
+        </Pressable>
+      </View>
+      <View style={styles.filters}>
+        <View style={styles.search}>
+          <Search size={18} color={colors.secondary} />
+          <TextInput
+            accessibilityLabel="Search purchases"
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search purchase or supplier"
+            placeholderTextColor={colors.secondary}
+            style={styles.input}
+          />
+        </View>
+        <View style={styles.dateRow}>
+          <TextInput
+            accessibilityLabel="From date"
+            value={fromDate}
+            onChangeText={setFromDate}
+            placeholder="From YYYY-MM-DD"
+            placeholderTextColor={colors.secondary}
+            style={[
+              styles.dateInput,
+              fromDate !== '' && !validDate(fromDate) && styles.invalid,
+            ]}
+          />
+          <TextInput
+            accessibilityLabel="To date"
+            value={toDate}
+            onChangeText={setToDate}
+            placeholder="To YYYY-MM-DD"
+            placeholderTextColor={colors.secondary}
+            style={[
+              styles.dateInput,
+              toDate !== '' && !validDate(toDate) && styles.invalid,
+            ]}
+          />
+          {(fromDate || toDate) && (
+            <Pressable
+              accessibilityLabel="Clear dates"
+              onPress={() => {
+                setFromDate('');
+                setToDate('');
+              }}
+            >
+              <X size={20} color={colors.secondary} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={items.length ? styles.list : styles.emptyList}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void load(true)}
+          />
+        }
+        onEndReached={() => void load(false)}
+        onEndReachedThreshold={0.4}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <View style={styles.state}>
+              <Text style={styles.stateText}>
+                {error || 'No purchases found.'}
+              </Text>
+              {error && (
+                <Pressable onPress={() => void load(true)}>
+                  <Text style={styles.retry}>Retry</Text>
+                </Pressable>
+              )}
+            </View>
+          )
+        }
+        renderItem={({ item }) => {
+          const [label, badge] = status(item);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/purchases/${item.id}`)}
+              style={styles.card}
+            >
+              <View style={styles.cardTop}>
+                <Text style={styles.number}>{item.purchaseNumber}</Text>
+                <Text style={[styles.badge, badge]}>{label}</Text>
+              </View>
+              <Text style={styles.supplier}>
+                {item.supplierName || 'No supplier'}
+              </Text>
+              <Text style={styles.date}>{dateLabel(item.purchaseDate)}</Text>
+              <View style={styles.amounts}>
+                <View>
+                  <Text style={styles.caption}>Total</Text>
+                  <Text style={styles.amount}>
+                    {formatCurrency(item.totalAmount)}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.caption}>Paid</Text>
+                  <Text style={styles.amount}>
+                    {formatCurrency(item.paidAmount)}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.caption}>Outstanding</Text>
+                  <Text style={styles.amount}>
+                    {formatCurrency(item.outstandingAmount)}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  title: { flex: 1, fontSize: 22, fontWeight: '700', color: colors.text },
+  newButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  newText: { color: colors.surface, fontWeight: '600' },
+  filters: { padding: 12, gap: 8 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 10,
+  },
+  input: { flex: 1, minHeight: 42, color: colors.text },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dateInput: {
+    flex: 1,
+    minHeight: 40,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 10,
+    color: colors.text,
+    fontSize: 12,
+  },
+  invalid: { borderColor: colors.danger },
+  list: { padding: 12, paddingTop: 4, gap: 10 },
+  emptyList: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 14,
+    gap: 5,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  number: { flex: 1, fontWeight: '700', color: colors.text },
+  supplier: { color: colors.text },
+  date: { color: colors.secondary, fontSize: 12 },
+  amounts: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    marginTop: 6,
+    paddingTop: 8,
+  },
+  caption: { color: colors.secondary, fontSize: 11 },
+  amount: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  badge: {
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  paid: { color: colors.success, backgroundColor: '#DCFCE7' },
+  partial: { color: colors.warning, backgroundColor: '#FEF3C7' },
+  unpaid: { color: colors.danger, backgroundColor: '#FEE2E2' },
+  state: { alignItems: 'center', gap: 10 },
+  stateText: { color: colors.secondary, textAlign: 'center' },
+  retry: { color: colors.primary, fontWeight: '600' },
+});
