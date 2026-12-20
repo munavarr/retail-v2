@@ -1,1 +1,28 @@
-export { default } from '../../src/components/shared/ComingSoonScreen';
+import { useEffect, useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Search, Plus, Trash2 } from 'lucide-react-native';
+import { usePurchaseCart } from '../../src/features/purchases/PurchaseCartProvider';
+import { purchaseUnits } from '../../src/features/purchases/purchases.cart';
+import { getProducts } from '../../src/features/products/products.repository';
+import type { Product } from '../../src/features/products/products.types';
+import { formatCurrency } from '../../src/utils/currency';
+
+const C = { text: '#0F172A', muted: '#64748B', border: '#E2E8F0', surface: '#F8FAFC', primary: '#2563EB', soft: '#EFF6FF', white: '#FFF', error: '#DC2626' };
+
+export default function CreatePurchase() {
+  const db = useSQLiteContext(); const router = useRouter(); const cart = usePurchaseCart();
+  const [query, setQuery] = useState(''); const [products, setProducts] = useState<Product[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(false);
+  useEffect(() => { getProducts(db, { search: query, limit: 40, offset: 0 }).then(setProducts).catch(() => setError(true)).finally(() => setLoading(false)); }, [db, query]);
+  return <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']}>
+    <Stack.Screen options={{ title: 'New Purchase' }} />
+    <FlatList data={cart.state.items} keyExtractor={i => `${i.productId}-${i.purchaseUnitId}`} contentContainerStyle={s.content}
+      ListHeaderComponent={<View style={s.section}><Text style={s.label}>Supplier invoice number (optional)</Text><TextInput style={s.input} value={cart.state.supplierInvoiceNumber} onChangeText={v => cart.setField('supplierInvoiceNumber', v)} placeholder="Invoice number" placeholderTextColor={C.muted}/><Text style={s.label}>Purchase date</Text><TextInput style={s.input} value={cart.state.purchaseDate} onChangeText={v => cart.setField('purchaseDate', v)} placeholder="YYYY-MM-DD" placeholderTextColor={C.muted}/><View style={s.search}><Search size={19} color={C.muted}/><TextInput style={s.searchInput} placeholder="Search products" placeholderTextColor={C.muted} value={query} onChangeText={setQuery}/></View><Text style={s.heading}>Products</Text><FlatList horizontal data={products} keyExtractor={p => String(p.id)} showsHorizontalScrollIndicator={false} contentContainerStyle={s.cards} renderItem={({ item: p }) => <View style={s.card}><Text style={s.name}>{p.name}</Text><Text style={s.muted}>{p.stock_quantity} {p.unit_symbol} in stock</Text><Text style={s.muted}>Purchase: {formatCurrency(p.purchase_price)}</Text><Pressable style={s.add} onPress={() => cart.saveItem(p, purchaseUnits(p)[0], 1, p.purchase_price, false)}><Plus size={16} color={C.primary}/><Text style={s.link}>Add</Text></Pressable></View>}/>{loading ? <ActivityIndicator color={C.primary}/> : error ? <Text style={s.danger}>Unable to load products. Retry by searching again.</Text> : products.length === 0 ? <Text style={s.muted}>No products found.</Text> : null}<Text style={s.heading}>Purchase Items</Text></View>}
+      renderItem={({ item }) => <View style={s.item}><View style={s.grow}><Text style={s.name}>{item.productName}</Text><Text style={s.muted}>{item.quantity} {item.unit} × {formatCurrency(item.purchasePricePaise)} · {item.primaryQuantity} primary units</Text><Pressable style={s.action} onPress={() => cart.removeItem(item)}><Trash2 size={15} color={C.error}/><Text style={s.danger}>Remove</Text></Pressable></View><Text style={s.name}>{formatCurrency(item.lineTotalPaise)}</Text></View>}
+      ListEmptyComponent={<Text style={s.empty}>Add products to start a purchase.</Text>}/>
+    <View style={s.footer}><View style={s.grow}><Text style={s.muted}>Total</Text><Text style={s.total}>{formatCurrency(cart.totalPaise)}</Text></View><Pressable disabled={!cart.state.items.length} style={[s.primary, !cart.state.items.length && s.disabled]} onPress={() => router.push('/purchases/checkout')}><Text style={s.primaryText}>Continue to Payment</Text></Pressable></View>
+  </SafeAreaView>;
+}
+const s = StyleSheet.create({ screen:{flex:1,backgroundColor:C.white},content:{padding:16,gap:12},section:{gap:12},label:{fontSize:13,fontWeight:'600',color:C.text},input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,color:C.text,fontSize:15},search:{flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderWidth:1,borderColor:C.border,borderRadius:9,backgroundColor:C.surface},searchInput:{flex:1,minHeight:48,color:C.text},heading:{fontSize:17,fontWeight:'700',color:C.text},cards:{gap:10},card:{width:160,borderWidth:1,borderColor:C.border,borderRadius:12,padding:12,gap:8},name:{fontSize:14,fontWeight:'600',color:C.text},muted:{fontSize:12,color:C.muted},add:{minHeight:44,backgroundColor:C.soft,borderRadius:8,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},link:{color:C.primary,fontWeight:'600',fontSize:13},danger:{color:C.error,fontSize:13},disabled:{opacity:.45},item:{flexDirection:'row',gap:12,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},grow:{flex:1,gap:5},action:{minHeight:44,flexDirection:'row',alignItems:'center',gap:5},empty:{color:C.muted,textAlign:'center',paddingVertical:32},footer:{flexDirection:'row',alignItems:'center',gap:16,padding:16,borderTopWidth:1,borderColor:C.border},total:{fontSize:23,fontWeight:'700',color:C.text},primary:{minHeight:48,backgroundColor:C.primary,borderRadius:9,paddingHorizontal:20,alignItems:'center',justifyContent:'center'},primaryText:{color:C.white,fontWeight:'600'}});
