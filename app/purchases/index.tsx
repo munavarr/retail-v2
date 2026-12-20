@@ -67,9 +67,10 @@ export default function PurchasesScreen() {
   }, [fromDate, search, toDate]);
 
   const load = useCallback(
-    async (reset: boolean) => {
+    async (reset: boolean, explicitRetry = false) => {
       if (
         !reset &&
+        !explicitRetry &&
         (loadingMore.current ||
           refreshingRef.current ||
           !hasMore.current ||
@@ -261,7 +262,7 @@ export default function PurchasesScreen() {
               </Text>
               {error && (
                 <Pressable
-                  onPress={() => void load(failedRequest !== 'pagination')}
+                  onPress={() => void load(failedRequest === 'refresh', true)}
                 >
                   <Text style={styles.retry}>Retry</Text>
                 </Pressable>
@@ -276,7 +277,9 @@ export default function PurchasesScreen() {
               {!loadingMoreState && error && (
                 <>
                   <Text style={styles.stateText}>{error}</Text>
-                  <Pressable onPress={() => void load(false)}>
+                  <Pressable
+                    onPress={() => void load(failedRequest === 'refresh', true)}
+                  >
                     <Text style={styles.retry}>Retry</Text>
                   </Pressable>
                 </>
