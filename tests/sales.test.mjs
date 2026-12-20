@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createDatabase } from './helpers/database.mjs';
+
+const { migrateDatabase } = await import('../src/database/migrations/index.ts');
+const { createProduct, updateProduct } = await import('../src/features/products/products.repository.ts');
+const { createSale, getSaleReceipt } = await import('../src/features/sales/sales.repository.ts');
+const base = { name: 'Oil', sku: 'OIL-1', unitId: 1, purchasePrice: 100, sellingPrice: 200, secondaryUnitId: 2, conversionRate: 5, secondarySellingPrice: 900, openingStock: 10 };
+const item = (productId, sellingUnitId, quantity, price, conversionRate) => ({ productId, productName: 'stale name', unit: 'stale unit', sellingUnitId, conversionRate, quantity, primaryQuantity: 0, trackInventory: true, sellingPricePaise: price, lineTotalPaise: 0, availableQuantity: 0 });
+
+async function setup(t) { const db = createDatabase(t); await migrateDatabase(db); const id = await createProduct(db, base); return { db, id }; }
+
+test('sale request IDs are idempotent and receipts preserve snapshots', async (t) => {
+  const { db, id } = await setup(t);
+  const input = { saleRequestId: 'req-1', items: [item(id, 1, 2, 200, 1)], paymentMethod: 'cash' };
+  const first = await createSale(db, input); const retry = await createSale(db, input);
+  assert.deepEqual(retry, first);
+  const before = await getSaleReceipt(db, first.id);
+  await updateProduct(db, id, { ...base, name: 'Updated Oil', sellingPrice: 300, secondarySellingPrice: 1000, openingStock: 0 });
+  const after = await getSaleReceipt(db, first.id);
+  assert.equal(after.items[0].product_name, before.items[0].product_name);
+  assert.equal(after.items[0].unit_price, before.items[0].unit_price);
+});
+
+test('mixed units deduct primary stock and use primary-unit cost', async (t) => {
+  const { db, id } = await setup(t);
+  const result = await createSale(db, { saleRequestId: 'req-mixed', items: [item(id, 1, 2, 200, 1), item(id, 2, 1, 900, 5)], paymentMethod: 'upi' });
+  assert.ok(result.id);
+  const stock = await db.getFirstAsync('SELECT quantity FROM product_stock WHERE product_id = ?', [id]);
+  assert.equal(stock.quantity, 3);
+  const movements = await db.getAllAsync('SELECT quantity, unit_cost FROM stock_movements WHERE product_id = ? AND type = \'sale\' ORDER BY id', [id]);
+  assert.deepEqual(movements.map(m => m.quantity), [-2, -5]);
+  assert.deepEqual(movements.map(m => m.unit_cost), [100, 100]);
+});
+
+test('sale failures roll back, reject stale prices and insufficient combined stock', async (t) => {
+  const { db, id } = await setup(t);
+  await assert.rejects(createSale(db, { saleRequestId: 'req-stale', items: [item(id, 1, 1, 999, 1)], paymentMethod: 'cash' }), /pricing/);
+  await assert.rejects(createSale(db, { saleRequestId: 'req-stock', items: [item(id, 1, 6, 200, 1), item(id, 2, 1, 900, 5)], paymentMethod: 'cash' }), /stock/);
+  assert.equal(await db.getFirstAsync('SELECT COUNT(*) AS count FROM sales').then(r => r.count), 0);
+  assert.equal((await db.getFirstAsync('SELECT quantity FROM product_stock WHERE product_id = ?', [id])).quantity, 10);
+  await assert.rejects(createSale(db, { saleRequestId: 'req-invalid', items: [item(id, 99, 1, 200, 1)], paymentMethod: 'cash' }), /unit/);
+});
