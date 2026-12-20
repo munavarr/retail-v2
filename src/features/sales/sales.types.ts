@@ -21,4 +21,4 @@ export interface SaleCartState {
 }
 
 export type SaleProduct = Product;
-export interface CreateSaleInput { customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }
+export interface CreateSaleInput { saleRequestId: string; customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }

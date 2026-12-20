@@ -29,8 +29,8 @@ export function SaleCartProvider({ children }: PropsWithChildren): ReactElement 
   const value = useMemo<SaleCartContextValue>(() => ({
     state,
     totalPaise: getCartTotalPaise(state),
-    addProduct: (product, unit, quantity) => { try { setState(current => addCartItem(current, product, unit, quantity)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to add item.'; } },
-    updateProduct: (product, unit, quantity, item) => { try { setState(current => updateCartItem(current, product, unit, quantity, item)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to update item.'; } },
+    addProduct: (product, unit, quantity) => { try { setState(addCartItem(state, product, unit, quantity)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to add item.'; } },
+    updateProduct: (product, unit, quantity, item) => { try { setState(updateCartItem(state, product, unit, quantity, item)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to update item.'; } },
     removeProduct: (item) => setState(current => removeCartItem(current, item)),
     setCustomer: (name) => setState((current) => setCustomerName(current, name)),
     reset: () => setState(EMPTY_SALE_CART),
