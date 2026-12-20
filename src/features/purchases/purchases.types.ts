@@ -11,3 +11,7 @@ export interface CreatePurchaseInput {
 }
 export interface PurchaseHistory { id: number; purchaseNumber: string; supplierName: string | null; purchaseDate: string; totalAmount: number; paidAmount: number; outstandingAmount: number; }
 export interface PurchaseHistoryFilters { search?: string; fromDate?: string; toDate?: string; supplierId?: number; }
+export interface PurchaseDetails { purchase: PurchaseRow; items: PurchaseItemRow[]; payments: PurchasePaymentRow[]; }
+export interface PurchaseRow { id: number; purchase_number: string; purchase_request_id: string; total: number; purchase_date: string; [key: string]: unknown; }
+export interface PurchaseItemRow { id: number; purchase_id: number; product_id: number; product_name: string; unit_name: string; quantity: number; unit_cost: number; total: number; [key: string]: unknown; }
+export interface PurchasePaymentRow { id: number; purchase_id: number; amount: number; payment_method: PaymentMethod; reference_number: string | null; notes: string | null; [key: string]: unknown; }

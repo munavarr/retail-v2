@@ -4,7 +4,7 @@ import { createDatabase } from './helpers/database.mjs';
 
 const { migrateDatabase } = await import('../src/database/migrations/index.ts');
 const { createProduct } = await import('../src/features/products/products.repository.ts');
-const { createPurchase } = await import('../src/features/purchases/purchases.repository.ts');
+const { createPurchase, getPurchasesHistory } = await import('../src/features/purchases/purchases.repository.ts');
 
 async function setup(t) {
   const db = createDatabase(t); await migrateDatabase(db);
@@ -29,4 +29,22 @@ test('purchase request is idempotent and secondary unit normalizes inventory cos
   const first = await createPurchase(db, input); assert.deepEqual(await createPurchase(db, input), first);
   assert.equal((await db.getFirstAsync('SELECT purchase_price FROM products WHERE id=?', [productId])).purchase_price, 100);
   assert.equal((await db.getFirstAsync('SELECT quantity,unit_cost FROM stock_movements WHERE purchase_item_id IS NOT NULL')).quantity, 10);
+});
+
+test('rejects conflicting request payloads and zero fractional conversions', async (t) => {
+  const { db, productId } = await setup(t);
+  const input = { purchaseRequestId: 'conflict', items: [{ productId, unitId: 1, quantity: 1, unitCost: 100 }], payments: [{ amount: 100, paymentMethod: 'cash' }] };
+  await createPurchase(db, input);
+  await assert.rejects(createPurchase(db, { ...input, items: [{ ...input.items[0], quantity: 2 }] }), /different purchase/);
+  await db.runAsync('UPDATE products SET secondary_unit_id=2, conversion_rate=0.0000001 WHERE id=?', [productId]);
+  await assert.rejects(createPurchase(db, { purchaseRequestId: 'zero-conversion', items: [{ productId, unitId: 2, quantity: 1, unitCost: 100 }], payments: [{ amount: 100, paymentMethod: 'cash' }] }), /converted quantity/);
+});
+
+test('history uses camelCase fields and date filters', async (t) => {
+  const { db, productId } = await setup(t);
+  await createPurchase(db, { purchaseRequestId: 'dated', purchaseDate: '2024-01-15', items: [{ productId, unitId: 1, quantity: 1, unitCost: 100 }], payments: [{ amount: 100, paymentMethod: 'cash' }] });
+  const result = await getPurchasesHistory(db, { fromDate: '2024-01-01', toDate: '2024-01-31' });
+  assert.equal(result.purchases.length, 1);
+  assert.equal(result.purchases[0].purchaseNumber.startsWith('PUR-'), true);
+  assert.equal('purchase_number' in result.purchases[0], false);
 });
