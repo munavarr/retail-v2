@@ -18,6 +18,7 @@ interface SaleCartContextValue {
   addProduct: (product: Product, unit: SellingUnit, quantity?: number) => string | null;
   updateProduct: (product: Product, unit: SellingUnit, quantity: number, item: SaleCartState['items'][number]) => string | null;
   removeProduct: (item: SaleCartState['items'][number]) => void;
+  reset: () => void;
   setCustomer: (name: string) => void;
 }
 
@@ -32,6 +33,7 @@ export function SaleCartProvider({ children }: PropsWithChildren): ReactElement 
     updateProduct: (product, unit, quantity, item) => { try { setState(current => updateCartItem(current, product, unit, quantity, item)); return null; } catch (e) { return e instanceof Error ? e.message : 'Unable to update item.'; } },
     removeProduct: (item) => setState(current => removeCartItem(current, item)),
     setCustomer: (name) => setState((current) => setCustomerName(current, name)),
+    reset: () => setState(EMPTY_SALE_CART),
   }), [state]);
 
   return <SaleCartContext.Provider value={value}>{children}</SaleCartContext.Provider>;

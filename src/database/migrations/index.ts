@@ -4,6 +4,7 @@ import { DATABASE_VERSION, SCHEMA_V1 } from '../schema';
 import { seedUnits } from '../seeds/units';
 import { migrateProductsInventory } from './004-products-inventory';
 import { migrateProductUnitsInventory } from './005-product-units-inventory';
+import { migrateSalesSnapshots } from './006-sales-snapshots';
 
 export { migrateProductsInventory } from './004-products-inventory';
 
@@ -25,6 +26,7 @@ const migrations = [
     version: 5,
     up: (db: SQLiteDatabase) => migrateProductUnitsInventory(db),
   },
+  { version: 6, up: (db: SQLiteDatabase) => migrateSalesSnapshots(db) },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {

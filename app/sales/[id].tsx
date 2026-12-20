@@ -1,1 +1,8 @@
-export { default } from '../../src/components/shared/ComingSoonScreen';
+import { useEffect, useState } from 'react';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { getSaleReceipt } from '../../src/features/sales/sales.repository';
+import { formatCurrency } from '../../src/utils/currency';
+export default function ReceiptScreen() { const db=useSQLiteContext(); const router=useRouter(); const {id}=useLocalSearchParams<{id:string}>(); const [receipt,setReceipt]=useState<any>(null); useEffect(()=>{if(id) void getSaleReceipt(db,Number(id)).then(setReceipt);},[db,id]); if(!receipt)return <Text>Loading receipt…</Text>; return <ScrollView contentContainerStyle={s.page}><Stack.Screen options={{title:'Receipt'}}/><Text style={s.heading}>Sale Receipt</Text><Text>Invoice: {receipt.sale.invoice_number}</Text><Text>{receipt.sale.sale_date}</Text><Text>{receipt.sale.customer_name_snapshot||'Walk-in customer'}</Text>{receipt.items.map((i:any)=><Text key={i.id}>{i.quantity} {i.unit_name} × {formatCurrency(i.unit_price)} = {formatCurrency(i.total)}</Text>)}<Text style={s.total}>Total: {formatCurrency(receipt.sale.total)}</Text><Text>Paid by: {receipt.payment?.payment_method||'No payment required'}</Text><Pressable onPress={()=>router.replace('/sales/create')}><Text style={s.link}>New Sale</Text></Pressable><Pressable onPress={()=>router.replace('/')}><Text style={s.link}>Done</Text></Pressable></ScrollView>; }
+const s=StyleSheet.create({page:{padding:16,gap:14},heading:{fontSize:22,fontWeight:'700'},total:{fontSize:18,fontWeight:'700'},link:{color:'#2563EB',fontWeight:'600',paddingVertical:12}});

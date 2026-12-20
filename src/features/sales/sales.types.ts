@@ -1,4 +1,5 @@
 import type { Product } from '../products/products.types';
+export type PaymentMethod = 'cash' | 'upi' | 'card' | 'bank_transfer' | 'other';
 
 export interface SaleCartItem {
   productId: number;
@@ -20,3 +21,4 @@ export interface SaleCartState {
 }
 
 export type SaleProduct = Product;
+export interface CreateSaleInput { customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }
