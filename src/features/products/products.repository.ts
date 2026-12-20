@@ -397,6 +397,20 @@ export async function getUnits(db: SQLiteDatabase): Promise<Unit[]> {
   `);
 }
 
+export async function productHasTransactions(
+  db: SQLiteDatabase,
+  productId: number,
+): Promise<boolean> {
+  const row = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM stock_movements WHERE product_id = ?
+     UNION ALL
+     SELECT id FROM sale_items WHERE product_id = ?
+     LIMIT 1`,
+    [productId, productId],
+  );
+  return Boolean(row);
+}
+
 export async function createUnit(
   db: SQLiteDatabase,
   name: string,

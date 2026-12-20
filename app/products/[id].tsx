@@ -5,7 +5,7 @@ import {
   useRouter,
 } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ArrowLeft, Package } from 'lucide-react-native';
+import { ArrowLeft, Package, Pencil } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -109,6 +109,7 @@ export default function ProductDetailsScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           Product Details
         </Text>
+        {product && <Pressable accessibilityRole="button" accessibilityLabel="Edit product" style={styles.action} onPress={() => router.push(`/products/edit?id=${product.id}`)}><Pencil size={20} color={colors.text} /></Pressable>}
       </View>
       {product ? (
         <ScrollView contentContainerStyle={styles.content}>
