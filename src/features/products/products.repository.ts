@@ -46,6 +46,7 @@ function validateProduct(input: ProductInput): void {
   if (input.secondaryUnitId != null && input.secondaryUnitId === input.unitId) throw new Error('Secondary unit must differ from primary unit.');
   if (input.conversionRate != null && (!Number.isFinite(input.conversionRate) || input.conversionRate <= 0)) throw new Error('Invalid conversion rate.');
   if (input.secondarySellingPrice != null && (!Number.isSafeInteger(input.secondarySellingPrice) || input.secondarySellingPrice < 0)) throw new Error('Invalid secondary selling price.');
+  if (input.conversionRate != null && input.secondarySellingPrice == null && !Number.isSafeInteger(Math.round(input.sellingPrice * input.conversionRate))) throw new Error('Calculated secondary selling price is too large.');
 
   const reorderLevel = input.reorderLevel ?? 0;
 

@@ -104,6 +104,10 @@ function getStockDisplay(product: Product): {
 } {
   const quantity = product.stock_quantity;
 
+  if (product.track_inventory === 0) {
+    return { label: 'Not tracked', color: COLORS.muted };
+  }
+
   if (quantity === 0) {
     return {
       label: 'Out of stock',
@@ -426,12 +430,18 @@ export default function ProductsScreen() {
   const renderProduct = useCallback(
     ({ item }: ListRenderItemInfo<Product>) => {
       const stock = getStockDisplay(item);
-      const price = formatCurrency(item.selling_price);
+      const primaryPrice = `${formatCurrency(item.selling_price)}/${item.unit_symbol}`;
+      const secondaryPrice = item.secondary_selling_price != null && item.secondary_unit_symbol
+        ? `${formatCurrency(item.secondary_selling_price)}/${item.secondary_unit_symbol}`
+        : null;
+      const priceLabel = secondaryPrice
+        ? `${primaryPrice}, ${secondaryPrice}`
+        : primaryPrice;
 
       return (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, ${price}, ${stock.label}`}
+          accessibilityLabel={`${item.name}, ${priceLabel}, ${stock.label}`}
           accessibilityHint="Opens product details"
           onPress={() =>
             router.push({
@@ -461,7 +471,12 @@ export default function ProductsScreen() {
             </Text>
 
             <View style={styles.productMetrics}>
-              <Text style={styles.productPrice}>{price}</Text>
+              <View>
+                <Text style={styles.productPrice}>{primaryPrice}</Text>
+                {secondaryPrice && (
+                  <Text style={styles.productPrice}>{secondaryPrice}</Text>
+                )}
+              </View>
 
               <Text style={[styles.productStock, { color: stock.color }]}>
                 {stock.label}

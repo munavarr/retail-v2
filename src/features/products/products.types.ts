@@ -22,6 +22,8 @@ export interface Product {
 
   unit_id: number;
   secondary_unit_id: number | null;
+  secondary_unit_name: string | null;
+  secondary_unit_symbol: string | null;
   conversion_rate: number | null;
   secondary_selling_price: number | null;
   track_inventory: 0 | 1;
