@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { DATABASE_VERSION, SCHEMA_V1 } from '../schema';
 import { seedUnits } from '../seeds/units';
 import { migrateProductsInventory } from './004-products-inventory';
+import { migrateProductUnitsInventory } from './005-product-units-inventory';
 
 export { migrateProductsInventory } from './004-products-inventory';
 
@@ -19,6 +20,10 @@ const migrations = [
       await migrateProductsInventory(db);
       await seedUnits(db);
     },
+  },
+  {
+    version: 5,
+    up: (db: SQLiteDatabase) => migrateProductUnitsInventory(db),
   },
 ];
 

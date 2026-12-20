@@ -216,6 +216,7 @@ export function ProductForm({
 
       purchasePrice: values.purchasePrice.trim(),
       sellingPrice: values.sellingPrice.trim(),
+      secondarySellingPrice: values.secondarySellingPrice.trim(),
       mrp: values.mrp.trim(),
       wholesalePrice: values.wholesalePrice.trim(),
 
@@ -606,6 +607,7 @@ export function ProductForm({
             hasError={sectionHasError([
               'purchasePrice',
               'sellingPrice',
+              'secondarySellingPrice',
               'mrp',
               'wholesalePrice',
             ])}
@@ -632,6 +634,18 @@ export function ProductForm({
                 editable={!busy}
               />
             </View>
+
+            {values.secondaryUnitId !== '' && (
+              <FormField
+                label="Secondary selling price (₹)"
+                value={values.secondarySellingPrice}
+                onChangeText={(value) => updateField('secondarySellingPrice', value)}
+                placeholder="Auto-calculated"
+                keyboardType="decimal-pad"
+                error={errors.secondarySellingPrice}
+                editable={!busy}
+              />
+            )}
 
             <View style={styles.row}>
               <FormField

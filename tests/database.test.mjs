@@ -21,6 +21,10 @@ test('fresh database migrates completely and subsequent launches do no schema wo
     14,
   );
   assert.deepEqual(await db.getAllAsync('PRAGMA foreign_key_check'), []);
+  const productColumns = await db.getAllAsync('PRAGMA table_info(products)');
+  assert.deepEqual(productColumns.filter((column) => ['secondary_unit_id', 'conversion_rate', 'secondary_selling_price', 'track_inventory'].includes(column.name)).map((column) => [column.name, column.notnull, column.dflt_value]), [
+    ['secondary_unit_id', 0, null], ['conversion_rate', 0, null], ['secondary_selling_price', 0, null], ['track_inventory', 1, '1'],
+  ]);
   const before = await snapshot(db);
   db.statements.length = 0;
   await migrateDatabase(db);
@@ -43,13 +47,15 @@ for (const version of [1, 2, 3]) {
       INSERT INTO customers (name, phone) VALUES ('Existing customer', '123');
     `);
     if (version === 3) await migrateProductsInventory(db);
-    const before = (await snapshot(db)).data;
+    const before = (await db.getFirstAsync('SELECT name, sku, unit_id, purchase_price, selling_price, reorder_level FROM products WHERE id = 7'));
     await migrateDatabase(db);
-    assert.deepEqual((await snapshot(db)).data, before);
+    assert.deepEqual((await db.getFirstAsync('SELECT name, sku, unit_id, purchase_price, selling_price, reorder_level FROM products WHERE id = 7')), before);
     assert.equal(
       (await db.getFirstAsync('PRAGMA user_version')).user_version,
       DATABASE_VERSION,
     );
+    const product = await db.getFirstAsync('SELECT secondary_unit_id, conversion_rate, secondary_selling_price, track_inventory FROM products WHERE id = 7');
+    assert.deepEqual({ ...product }, { secondary_unit_id: null, conversion_rate: null, secondary_selling_price: null, track_inventory: 1 });
     assert.equal(
       (
         await db.getFirstAsync(

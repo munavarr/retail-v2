@@ -26,7 +26,6 @@ export async function searchSaleProducts(
 
   const products = await getProducts(db, {
     search,
-    stock: 'in-stock',
     limit: pageSize + 1,
     offset: page * pageSize,
   });

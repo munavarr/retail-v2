@@ -22,6 +22,7 @@ export function createProductFormValues(primaryUnitId = ''): ProductFormValues {
 
     purchasePrice: '',
     sellingPrice: '',
+    secondarySellingPrice: '',
     mrp: '',
     wholesalePrice: '',
     discount: '',
@@ -96,6 +97,7 @@ export function validateProductForm(
 
   validateNumber('purchasePrice', 'Purchase price', false, 2);
   validateNumber('sellingPrice', 'Selling price', true, 2);
+  validateNumber('secondarySellingPrice', 'Secondary selling price', false, 2);
   validateNumber('mrp', 'MRP', false, 2);
   validateNumber('wholesalePrice', 'Wholesale price', false, 2);
 

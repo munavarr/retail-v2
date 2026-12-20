@@ -49,6 +49,10 @@ export default function AddProductScreen() {
       unitId: Number(values.primaryUnitId),
       purchasePrice: toMinorUnits(values.purchasePrice || '0'),
       sellingPrice: toMinorUnits(values.sellingPrice),
+      secondaryUnitId: values.secondaryUnitId ? Number(values.secondaryUnitId) : null,
+      conversionRate: values.conversionRate ? Number(values.conversionRate) : null,
+      secondarySellingPrice: values.secondarySellingPrice ? toMinorUnits(values.secondarySellingPrice) : null,
+      trackInventory: values.trackInventory,
       reorderLevel: values.minimumStock ? Number(values.minimumStock) : 0,
       openingStock: values.trackInventory ? Number(values.openingStock || 0) : 0,
     });

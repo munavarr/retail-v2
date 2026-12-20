@@ -21,6 +21,10 @@ export interface Product {
   category_name: string | null;
 
   unit_id: number;
+  secondary_unit_id: number | null;
+  conversion_rate: number | null;
+  secondary_selling_price: number | null;
+  track_inventory: 0 | 1;
   unit_name: string;
   unit_symbol: string;
 
@@ -46,6 +50,10 @@ export interface ProductInput {
 
   purchasePrice: number;
   sellingPrice: number;
+  secondaryUnitId?: number | null;
+  conversionRate?: number | null;
+  secondarySellingPrice?: number | null;
+  trackInventory?: boolean;
 
   reorderLevel?: number;
 }

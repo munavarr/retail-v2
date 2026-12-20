@@ -81,3 +81,15 @@ test('product creation rolls back if opening stock cannot be recorded', async (t
   );
   assert.equal((await getProducts(db)).length, 0);
 });
+
+test('unit conversion changes are locked after stock movements and sales', async (t) => {
+  const db = createDatabase(t);
+  await migrateDatabase(db);
+  const id = await createProduct(db, { ...product, secondaryUnitId: 2, conversionRate: 10, openingStock: 1 });
+  await assert.rejects(updateProduct(db, id, { ...product, secondaryUnitId: 3, conversionRate: 20 }), /cannot be changed/);
+  const noStockId = await createProduct(db, { ...product, sku: 'TEST-2', secondaryUnitId: 2, conversionRate: 10 });
+  await db.runAsync("INSERT INTO sales (invoice_number, subtotal, total) VALUES ('INV-TEST', 250, 250)");
+  const sale = await db.getFirstAsync('SELECT id FROM sales WHERE invoice_number = \'INV-TEST\'');
+  await db.runAsync('INSERT INTO sale_items (sale_id, product_id, product_name, unit_name, quantity, unit_price, unit_cost, total) VALUES (?, ?, ?, ?, 1, 250, 125, 250)', [sale.id, noStockId, product.name, 'Piece']);
+  await assert.rejects(updateProduct(db, noStockId, { ...product, sku: 'TEST-2', secondaryUnitId: 3, conversionRate: 20 }), /sales exist/);
+});

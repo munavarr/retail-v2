@@ -17,10 +17,13 @@ const PRODUCT_SELECT = `
     c.name AS category_name,
     u.name AS unit_name,
     u.symbol AS unit_symbol,
+    su.name AS secondary_unit_name,
+    su.symbol AS secondary_unit_symbol,
     COALESCE(s.quantity, 0) AS stock_quantity
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
   INNER JOIN units u ON u.id = p.unit_id
+  LEFT JOIN units su ON su.id = p.secondary_unit_id
   LEFT JOIN product_stock s ON s.product_id = p.id
 `;
 
@@ -40,6 +43,10 @@ function validateProduct(input: ProductInput): void {
   if (!Number.isSafeInteger(input.sellingPrice) || input.sellingPrice < 0) {
     throw new Error('Invalid selling price.');
   }
+  const tracked = input.trackInventory ?? true;
+  if (input.secondaryUnitId != null && input.secondaryUnitId === input.unitId) throw new Error('Secondary unit must differ from primary unit.');
+  if (input.conversionRate != null && (!Number.isFinite(input.conversionRate) || input.conversionRate <= 0)) throw new Error('Invalid conversion rate.');
+  if (input.secondarySellingPrice != null && (!Number.isSafeInteger(input.secondarySellingPrice) || input.secondarySellingPrice < 0)) throw new Error('Invalid secondary selling price.');
 
   const reorderLevel = input.reorderLevel ?? 0;
 
@@ -58,7 +65,8 @@ export async function createProduct(
 ): Promise<number> {
   validateProduct(input);
 
-  const openingStock = input.openingStock ?? 0;
+  const openingStock = input.trackInventory === false ? 0 : input.openingStock ?? 0;
+  const secondaryPrice = input.secondarySellingPrice ?? (input.conversionRate ? Math.round(input.sellingPrice * input.conversionRate) : null);
 
   if (!Number.isFinite(openingStock) || openingStock < 0) {
     throw new Error('Invalid opening stock.');
@@ -77,9 +85,13 @@ export async function createProduct(
           unit_id,
           purchase_price,
           selling_price,
+          secondary_unit_id,
+          conversion_rate,
+          secondary_selling_price,
+          track_inventory,
           reorder_level
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
         input.name.trim(),
@@ -89,6 +101,10 @@ export async function createProduct(
         input.unitId,
         input.purchasePrice,
         input.sellingPrice,
+        input.secondaryUnitId ?? null,
+        input.conversionRate ?? null,
+        secondaryPrice,
+        input.trackInventory === false ? 0 : 1,
         input.reorderLevel ?? 0,
       ],
     );
@@ -123,11 +139,9 @@ export async function updateProduct(
   validateProduct(input);
 
   await db.withExclusiveTransactionAsync(async (tx) => {
-    const existing = await tx.getFirstAsync<{
-      unit_id: number;
-    }>(
+    const existing = await tx.getFirstAsync<{ unit_id: number; secondary_unit_id: number | null; conversion_rate: number | null }>(
       `
-        SELECT unit_id
+        SELECT unit_id, secondary_unit_id, conversion_rate
         FROM products
         WHERE id = ? AND is_active = 1
       `,
@@ -138,7 +152,7 @@ export async function updateProduct(
       throw new Error('Product not found.');
     }
 
-    if (existing.unit_id !== input.unitId) {
+    if (existing.unit_id !== input.unitId || existing.secondary_unit_id !== (input.secondaryUnitId ?? null) || existing.conversion_rate !== (input.conversionRate ?? null)) {
       const movement = await tx.getFirstAsync<{ id: number }>(
         `
           SELECT id
@@ -154,8 +168,15 @@ export async function updateProduct(
           'The unit cannot be changed after stock movements exist.',
         );
       }
+
+      const sale = await tx.getFirstAsync<{ id: number }>(
+        'SELECT id FROM sale_items WHERE product_id = ? LIMIT 1',
+        [id],
+      );
+      if (sale) throw new Error('The unit cannot be changed after sales exist.');
     }
 
+    const secondaryPrice = input.secondarySellingPrice ?? (input.conversionRate ? Math.round(input.sellingPrice * input.conversionRate) : null);
     await tx.runAsync(
       `
         UPDATE products
@@ -167,6 +188,7 @@ export async function updateProduct(
           unit_id = ?,
           purchase_price = ?,
           selling_price = ?,
+          secondary_unit_id = ?, conversion_rate = ?, secondary_selling_price = ?, track_inventory = ?,
           reorder_level = ?,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
@@ -179,6 +201,8 @@ export async function updateProduct(
         input.unitId,
         input.purchasePrice,
         input.sellingPrice,
+        input.secondaryUnitId ?? null, input.conversionRate ?? null, secondaryPrice,
+        input.trackInventory === false ? 0 : 1,
         input.reorderLevel ?? 0,
         id,
       ],

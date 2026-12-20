@@ -30,6 +30,7 @@ export interface ProductFormValues {
   // Pricing
   purchasePrice: string;
   sellingPrice: string;
+  secondarySellingPrice: string;
   mrp: string;
   wholesalePrice: string;
   discount: string;
