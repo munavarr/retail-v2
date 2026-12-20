@@ -43,6 +43,15 @@ export default function PurchasesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [filterError, setFilterError] = useState<string | null>(null);
   const [query, setQuery] = useState({ search: '', fromDate: '', toDate: '' });
+  const rawFiltersRef = useRef({ search: '', fromDate: '', toDate: '' });
+  const [failedRequest, setFailedRequest] = useState<
+    'refresh' | 'pagination' | null
+  >(null);
+  const failedRequestRef = useRef<'refresh' | 'pagination' | null>(null);
+
+  useEffect(() => {
+    rawFiltersRef.current = { search: search.trim(), fromDate, toDate };
+  }, [fromDate, search, toDate]);
   const loadingMore = useRef(false);
   const refreshingRef = useRef(false);
   const generation = useRef(0);
@@ -61,7 +70,13 @@ export default function PurchasesScreen() {
     async (reset: boolean) => {
       if (
         !reset &&
-        (loadingMore.current || refreshingRef.current || !hasMore.current)
+        (loadingMore.current ||
+          refreshingRef.current ||
+          !hasMore.current ||
+          failedRequestRef.current === 'pagination' ||
+          rawFiltersRef.current.search !== query.search ||
+          rawFiltersRef.current.fromDate !== query.fromDate ||
+          rawFiltersRef.current.toDate !== query.toDate)
       )
         return;
       const invalidDate =
@@ -87,6 +102,8 @@ export default function PurchasesScreen() {
         setLoadingMoreState(true);
       }
       if (reset) setLoading(true);
+      failedRequestRef.current = null;
+      setFailedRequest(null);
       try {
         const result = await getPurchasesHistory(
           db,
@@ -106,11 +123,16 @@ export default function PurchasesScreen() {
         setItems(next);
         hasMore.current = result.hasMore;
         setError(null);
+        failedRequestRef.current = null;
+        setFailedRequest(null);
       } catch (e) {
-        if (token === generation.current)
+        if (token === generation.current) {
+          failedRequestRef.current = reset ? 'refresh' : 'pagination';
+          setFailedRequest(failedRequestRef.current);
           setError(
             e instanceof Error ? e.message : 'Unable to load purchase history.',
           );
+        }
       } finally {
         if (token === generation.current) {
           setLoading(false);
@@ -238,7 +260,9 @@ export default function PurchasesScreen() {
                 {error || 'No purchases found.'}
               </Text>
               {error && (
-                <Pressable onPress={() => void load(true)}>
+                <Pressable
+                  onPress={() => void load(failedRequest !== 'pagination')}
+                >
                   <Text style={styles.retry}>Retry</Text>
                 </Pressable>
               )}
