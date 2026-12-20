@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from '../../src/hooks/useReducedMotion';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
@@ -83,7 +84,11 @@ function SelectedSupplier({
   }, [db, id]);
   return <Text style={s.name}>{name}</Text>;
 }
+const PurchaseProductCard = memo(function PurchaseProductCard({ product, onOpen }: { product: Product; onOpen: (product: Product) => void }) {
+  return <View style={s.card}><Text style={s.name}>{product.name}</Text><Text style={s.muted}>{product.stock_quantity} {product.unit_symbol} in stock</Text><Text style={s.muted}>Purchase: {formatCurrency(product.purchase_price)}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.name}`} style={({pressed}) => [s.add, pressed && {opacity: 0.68}]} onPress={() => onOpen(product)}><Plus size={16} color={C.primary}/><Text style={s.link}>Add</Text></Pressable></View>;
+});
 export default function CreatePurchase() {
+  const reducedMotion = useReducedMotion();
   const db = useSQLiteContext();
   const router = useRouter();
   const cart = usePurchaseCart();
@@ -96,6 +101,7 @@ export default function CreatePurchase() {
   const [supplierQuery, setSupplierQuery] = useState('');
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [supplierError, setSupplierError] = useState(false);
+  const [sheetVisible, setSheetVisible] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
   const [editing, setEditing] = useState<CartItem | null>(null);
   const [unit, setUnit] = useState<PurchaseUnit | null>(null);
@@ -110,11 +116,12 @@ export default function CreatePurchase() {
   const ready = useRef(false);
   const offset = useRef(0);
   const editBusy = useRef(false);
+  const previousQuery = useRef('');
   useEffect(() => {
     const id = ++request.current;
     ready.current = false;
     paging.current = false;
-    const timer = setTimeout(() => {
+    const fetchProducts = () => {
       setLoading(true);
       setError(false);
       setMore(false);
@@ -132,7 +139,11 @@ export default function CreatePurchase() {
         .finally(() => {
           if (id === request.current) setLoading(false);
         });
-    }, 250);
+    };
+    const delay = query.trim() !== '' && previousQuery.current !== query;
+    previousQuery.current = query;
+    const timer = delay ? setTimeout(fetchProducts, 200) : undefined;
+    if (!delay) fetchProducts();
     return () => {
       clearTimeout(timer);
       // Invalidate the pending response for this query.
@@ -142,8 +153,9 @@ export default function CreatePurchase() {
     };
   }, [db, query, retryKey]);
   useEffect(() => {
+    if (cart.state.supplierId !== null) return;
     let active = true;
-    const timer = setTimeout(() => {
+    const fetchSuppliers = () => {
       setSupplierError(false);
       void getSuppliers(db, { search: supplierQuery, limit: 20, offset: 0 })
         .then((rows) => {
@@ -155,17 +167,18 @@ export default function CreatePurchase() {
             setSupplierError(true);
           }
         });
-    }, 250);
+    };
+    const timer = supplierQuery.trim() ? setTimeout(fetchSuppliers, 200) : undefined;
+    if (!supplierQuery.trim()) fetchSuppliers();
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [db, supplierQuery]);
+  }, [cart.state.supplierId, db, supplierQuery]);
   function changeQuery(value: string) {
     if (value === query) return;
     ++request.current;
     ready.current = false;
-    setProducts([]);
     setMore(false);
     setLoading(true);
     setError(false);
@@ -174,7 +187,6 @@ export default function CreatePurchase() {
   function retry() {
     ++request.current;
     ready.current = false;
-    setProducts([]);
     setMore(false);
     setLoading(true);
     setError(false);
@@ -200,7 +212,7 @@ export default function CreatePurchase() {
       if (id === request.current) paging.current = false;
     }
   }
-  function openItem(product: Product, item?: CartItem) {
+  const openItem = useCallback((product: Product, item?: CartItem) => {
     const units = purchaseUnits(product);
     const chosen = item
       ? units.find((u) => u.id === item.purchaseUnitId)
@@ -212,7 +224,7 @@ export default function CreatePurchase() {
       return;
     }
     setEditError('');
-    setSelected(product);
+    setSelected(product); setSheetVisible(true);
     setEditing(item ?? null);
     setUnit(chosen);
     setQuantity(item ? String(item.quantity) : '1');
@@ -221,7 +233,7 @@ export default function CreatePurchase() {
     );
     setUpdate(item?.updatePurchasePrice ?? false);
     setItemError('');
-  }
+  }, []);
   async function editItem(item: CartItem) {
     if (editBusy.current) return;
     editBusy.current = true;
@@ -240,7 +252,7 @@ export default function CreatePurchase() {
     }
   }
   function saveItem() {
-    if (!selected || !unit) return;
+    if (!sheetVisible || !selected || !unit) return;
     const paise = parseRupees(price);
     if (paise === null) {
       setItemError('Enter a valid price, such as 12.50.');
@@ -255,7 +267,7 @@ export default function CreatePurchase() {
       editing ?? undefined,
     );
     if (message) setItemError(message);
-    else setSelected(null);
+    else setSheetVisible(false);
   }
   function continueNext() {
     if (!cart.state.items.length) return;
@@ -266,6 +278,7 @@ export default function CreatePurchase() {
     setDateError('');
     router.push('/purchases/checkout');
   }
+  const units = useMemo(() => selected ? purchaseUnits(selected) : [], [selected]);
   const qty = Number(quantity);
   const validQty =
     /^\d+(\.\d{1,6})?$/.test(quantity.trim()) &&
@@ -386,26 +399,11 @@ export default function CreatePurchase() {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={s.cards}
-              renderItem={({ item: p }) => (
-                <View style={s.card}>
-                  <Text style={s.name}>{p.name}</Text>
-                  <Text style={s.muted}>
-                    {p.stock_quantity} {p.unit_symbol} in stock
-                  </Text>
-                  <Text style={s.muted}>
-                    Purchase: {formatCurrency(p.purchase_price)}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add ${p.name}`}
-                    style={s.add}
-                    onPress={() => openItem(p)}
-                  >
-                    <Plus size={16} color={C.primary} />
-                    <Text style={s.link}>Add</Text>
-                  </Pressable>
-                </View>
-              )}
+              initialNumToRender={4}
+              maxToRenderPerBatch={4}
+              windowSize={5}
+              renderItem={({ item }) => <PurchaseProductCard product={item} onOpen={openItem}/>}
+
             />
             {loading ? (
               <ActivityIndicator color={C.primary} />
@@ -477,10 +475,10 @@ export default function CreatePurchase() {
         </Pressable>
       </View>
       <Modal
-        visible={selected !== null}
+        visible={sheetVisible}
         transparent
-        animationType="slide"
-        onRequestClose={() => setSelected(null)}
+        animationType={reducedMotion ? "none" : "slide"}
+        onRequestClose={() => setSheetVisible(false)}
       >
         <KeyboardAvoidingView
           style={s.overlay}
@@ -493,7 +491,7 @@ export default function CreatePurchase() {
             >
               <Text style={s.heading}>{selected?.name}</Text>
               {selected &&
-                purchaseUnits(selected).map((u) => (
+                units.map((u) => (
                   <Pressable
                     key={u.id}
                     accessibilityRole="button"
@@ -564,7 +562,7 @@ export default function CreatePurchase() {
               <Pressable
                 accessibilityRole="button"
                 style={s.action}
-                onPress={() => setSelected(null)}
+                onPress={() => setSheetVisible(false)}
               >
                 <Text style={s.link}>Cancel</Text>
               </Pressable>

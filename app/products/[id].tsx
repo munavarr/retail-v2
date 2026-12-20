@@ -58,7 +58,7 @@ export default function ProductDetailsScreen() {
     useCallback(() => {
       void attempt;
       let active = true;
-      setState({ status: 'loading' });
+      setState(previous => previous.status === 'ready' ? previous : { status: 'loading' });
       if (!Number.isSafeInteger(productId) || productId <= 0) {
         setState({ status: 'missing' });
       } else {

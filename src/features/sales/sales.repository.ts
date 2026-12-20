@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getProducts } from '../products/products.repository';
+import { getProductById, getProducts } from '../products/products.repository';
 import type { Product } from '../products/products.types';
 import type { CreateSaleInput, PaymentMethod, SaleHistory, SaleHistoryFilters } from './sales.types';
 
@@ -86,7 +86,7 @@ export async function createSale(db: SQLiteDatabase, input: CreateSaleInput): Pr
     const lineKeys = new Set<string>();
     let total = 0;
     for (const item of input.items) {
-      const product = await tx.getFirstAsync<Product>('SELECT p.*, u.name unit_name, u.symbol unit_symbol, su.name secondary_unit_name, su.symbol secondary_unit_symbol, COALESCE(s.quantity,0) stock_quantity FROM products p JOIN units u ON u.id=p.unit_id LEFT JOIN units su ON su.id=p.secondary_unit_id LEFT JOIN product_stock s ON s.product_id=p.id WHERE p.id=?', [item.productId]);
+      const product = await getProductById(tx, item.productId);
       if (!product || !product.is_active) throw new Error('A product is no longer available.');
       const isPrimary = item.sellingUnitId === product.unit_id;
       const isSecondary = product.secondary_unit_id != null && item.sellingUnitId === product.secondary_unit_id;

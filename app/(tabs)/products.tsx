@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ChevronRight, Package, Plus, Search, X } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -23,6 +23,7 @@ import type {
   ProductStockFilter,
   ProductSummary,
 } from '../../src/features/products/products.types';
+import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 import { formatCurrency } from '../../src/utils/currency';
 
 const PAGE_SIZE = 50;
@@ -166,6 +167,68 @@ function keyExtractor(item: Product): string {
   return String(item.id);
 }
 
+const ProductRow = memo(function ProductRow({item, onOpen}: {item: Product; onOpen: (id: number) => void}) {
+  const stock = getStockDisplay(item);
+  const primaryPrice = `${formatCurrency(item.selling_price)}/${item.unit_symbol}`;
+  const secondaryPrice = item.secondary_selling_price != null && item.secondary_unit_symbol
+    ? `${formatCurrency(item.secondary_selling_price)}/${item.secondary_unit_symbol}`
+    : null;
+  const priceLabel = secondaryPrice
+    ? `${primaryPrice}, ${secondaryPrice}`
+    : primaryPrice;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, ${priceLabel}, ${stock.label}`}
+      accessibilityHint="Opens product details"
+      onPress={() => onOpen(item.id)}
+      style={({ pressed }) => [
+        styles.productRow,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View
+        style={styles.productIcon}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Package size={22} color={COLORS.muted} />
+      </View>
+
+      <View style={styles.productInformation}>
+        <Text style={styles.productName}>{item.name}</Text>
+
+        <Text style={styles.productSecondary}>
+          {item.sku || item.category_name || item.unit_name}
+        </Text>
+
+        <View style={styles.productMetrics}>
+          <View>
+            <Text style={styles.productPrice}>{primaryPrice}</Text>
+            {secondaryPrice && (
+              <Text style={styles.productPrice}>{secondaryPrice}</Text>
+            )}
+          </View>
+
+          <Text style={[styles.productStock, { color: stock.color }]}>
+            {stock.label}
+          </Text>
+        </View>
+      </View>
+
+      <View
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <ChevronRight size={18} color={COLORS.muted} />
+      </View>
+    </Pressable>
+  );
+});
+
 export default function ProductsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
@@ -278,7 +341,7 @@ export default function ProductsScreen() {
       const requestId = ++listRequestRef.current;
 
       const previous =
-        mode === 'initial' ? createListState(requestedCriteria) : current;
+        mode === 'initial' ? { ...createListState(requestedCriteria), rows: current.rows } : current;
 
       updateList({
         ...previous,
@@ -374,28 +437,32 @@ export default function ProductsScreen() {
     [cancelSearchTimer, loadProducts],
   );
 
-  const handleRefresh = useCallback(() => {
+  const handleRefresh = useCallback(async () => {
     cancelSearchTimer();
-    void loadProducts({
+    await Promise.all([loadProducts({
       ...listRef.current.criteria,
       search: searchTextRef.current.trim(),
-    });
-    void loadSummary();
+    }), loadSummary()]);
+    return listRef.current.ready && listRef.current.error === null && !summaryRef.current.error;
   }, [cancelSearchTimer, loadProducts, loadSummary]);
 
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
-      handleRefresh();
 
       return () => {
         focusedRef.current = false;
         cancelSearchTimer();
         listRequestRef.current += 1;
         summaryRequestRef.current += 1;
+        updateList({ ...listRef.current, loading: null });
+        updateSummary({ ...summaryRef.current, loading: false });
       };
-    }, [cancelSearchTimer, handleRefresh]),
+    }, [cancelSearchTimer, updateList, updateSummary]),
   );
+
+  const canReuse = useCallback(() => listRef.current.ready && listRef.current.error === null && !summaryRef.current.error && searchTextRef.current.trim() === listRef.current.criteria.search, []);
+  const refresh = useDatabaseFocusRefresh(db, handleRefresh, canReuse);
 
   const handleEndReached = useCallback(() => {
     const current = listRef.current;
@@ -427,79 +494,12 @@ export default function ProductsScreen() {
     router.push('/products/create');
   }, [router]);
 
-  const renderProduct = useCallback(
-    ({ item }: ListRenderItemInfo<Product>) => {
-      const stock = getStockDisplay(item);
-      const primaryPrice = `${formatCurrency(item.selling_price)}/${item.unit_symbol}`;
-      const secondaryPrice = item.secondary_selling_price != null && item.secondary_unit_symbol
-        ? `${formatCurrency(item.secondary_selling_price)}/${item.secondary_unit_symbol}`
-        : null;
-      const priceLabel = secondaryPrice
-        ? `${primaryPrice}, ${secondaryPrice}`
-        : primaryPrice;
-
-      return (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${item.name}, ${priceLabel}, ${stock.label}`}
-          accessibilityHint="Opens product details"
-          onPress={() =>
-            router.push({
-              pathname: '/products/[id]',
-              params: { id: String(item.id) },
-            })
-          }
-          style={({ pressed }) => [
-            styles.productRow,
-            pressed && styles.pressed,
-          ]}
-        >
-          <View
-            style={styles.productIcon}
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Package size={22} color={COLORS.muted} />
-          </View>
-
-          <View style={styles.productInformation}>
-            <Text style={styles.productName}>{item.name}</Text>
-
-            <Text style={styles.productSecondary}>
-              {item.sku || item.category_name || item.unit_name}
-            </Text>
-
-            <View style={styles.productMetrics}>
-              <View>
-                <Text style={styles.productPrice}>{primaryPrice}</Text>
-                {secondaryPrice && (
-                  <Text style={styles.productPrice}>{secondaryPrice}</Text>
-                )}
-              </View>
-
-              <Text style={[styles.productStock, { color: stock.color }]}>
-                {stock.label}
-              </Text>
-            </View>
-          </View>
-
-          <View
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <ChevronRight size={18} color={COLORS.muted} />
-          </View>
-        </Pressable>
-      );
-    },
-    [router],
-  );
+  const openProduct = useCallback((id: number) => router.push({pathname: '/products/[id]', params: {id: String(id)}}), [router]);
+  const renderProduct = useCallback(({ item }: ListRenderItemInfo<Product>) => <ProductRow item={item} onOpen={openProduct}/>, [openProduct]);
 
   const { criteria } = list;
   const searchPending = searchText.trim() !== criteria.search;
-  const visibleRows = searchPending ? [] : list.rows;
+  const visibleRows = list.rows;
   const isInitialLoading =
     searchPending || (!list.ready && list.loading !== null);
   const isRefreshing = !searchPending && list.loading === 'refresh';
@@ -788,10 +788,12 @@ export default function ProductsScreen() {
         ListFooterComponent={renderFooter()}
         keyboardShouldPersistTaps="handled"
         refreshing={isRefreshing}
-        onRefresh={handleRefresh}
+        onRefresh={() => void refresh()}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.3}
         initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
       />
     </SafeAreaView>
   );

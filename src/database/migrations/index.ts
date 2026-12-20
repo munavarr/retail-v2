@@ -11,6 +11,7 @@ import { migrateStockAdjustmentUnit } from './009-stock-adjustment-unit';
 import { migrateSupplierEmail } from './010-supplier-email';
 import { migratePurchaseSnapshots } from './011-purchase-snapshots';
 import { migratePurchaseIdempotency } from './012-purchase-idempotency';
+import { migratePurchasePaymentIdempotency } from './013-purchase-payment-idempotency';
 
 export { migrateProductsInventory } from './004-products-inventory';
 
@@ -39,6 +40,10 @@ const migrations = [
   { version: 10, up: (db: SQLiteDatabase) => migrateSupplierEmail(db) },
   { version: 11, up: (db: SQLiteDatabase) => migratePurchaseSnapshots(db) },
   { version: 12, up: (db: SQLiteDatabase) => migratePurchaseIdempotency(db) },
+  {
+    version: 13,
+    up: (db: SQLiteDatabase) => migratePurchasePaymentIdempotency(db),
+  },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
@@ -47,6 +52,13 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
   `);
+
+  // Normal launches need no writer connection or migration transaction.
+  const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  if ((version?.user_version ?? 0) > DATABASE_VERSION) {
+    throw new Error('Database version is newer than supported.');
+  }
+  if (version?.user_version === DATABASE_VERSION) return;
 
   await db.withExclusiveTransactionAsync(async (txn) => {
     const result = await txn.getFirstAsync<{ user_version: number }>(

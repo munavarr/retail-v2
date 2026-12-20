@@ -90,7 +90,7 @@ export default function SupplierDetailsScreen() {
         return;
       }
 
-      setState({ status: 'loading' });
+      setState(previous => previous.status === 'ready' ? previous : { status: 'loading' });
 
       const load = async () => {
         try {

@@ -1,3 +1,4 @@
+import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -48,6 +49,7 @@ export default function SuppliersScreen() {
   const [error, setError] = useState<LoadError | null>(null);
 
   const focused = useRef(false);
+  const loaded = useRef(false);
   const generation = useRef(0);
   const offset = useRef(0);
   const hasMore = useRef(false);
@@ -65,11 +67,10 @@ export default function SuppliersScreen() {
 
   const load = useCallback(
     async (nextMode: LoadMode) => {
-      if (!focused.current || pending.current) return;
-
       const append = nextMode === 'more';
+      if (!focused.current || (append && pending.current)) return false;
 
-      if (append && !hasMore.current) return;
+      if (append && !hasMore.current) return false;
 
       const token = ++generation.current;
       const start = append ? offset.current : 0;
@@ -89,7 +90,7 @@ export default function SuppliersScreen() {
         });
 
         if (!focused.current || token !== generation.current) {
-          return;
+          return false;
         }
 
         offset.current = start + result.length;
@@ -109,9 +110,11 @@ export default function SuppliersScreen() {
             ),
           ];
         });
+        loaded.current = true;
+        return true;
       } catch {
         if (!focused.current || token !== generation.current) {
-          return;
+          return false;
         }
 
         failed.current = true;
@@ -120,6 +123,7 @@ export default function SuppliersScreen() {
           message: 'Unable to load suppliers. Please try again.',
           mode: nextMode,
         });
+        return false;
       } finally {
         if (focused.current && token === generation.current) {
           pending.current = null;
@@ -134,21 +138,18 @@ export default function SuppliersScreen() {
     useCallback(() => {
       focused.current = true;
       pending.current = null;
-      offset.current = 0;
-      hasMore.current = false;
-      failed.current = false;
-
-      setRows([]);
-
-      void load('initial');
 
       return () => {
         focused.current = false;
         generation.current += 1;
         pending.current = null;
+        setMode(null);
       };
-    }, [load]),
+    }, []),
   );
+
+  const loadFirstPage = useCallback(() => load(loaded.current ? 'refresh' : 'initial'), [load]);
+  const refresh = useDatabaseFocusRefresh(db, loadFirstPage);
 
   const loadMore = () => {
     if (!failed.current) {
@@ -267,7 +268,7 @@ export default function SuppliersScreen() {
         refreshControl={
           <RefreshControl
             refreshing={mode === 'refresh'}
-            onRefresh={() => void load('refresh')}
+            onRefresh={() => void refresh()}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

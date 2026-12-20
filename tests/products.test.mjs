@@ -93,3 +93,29 @@ test('unit conversion changes are locked after stock movements and sales', async
   await db.runAsync('INSERT INTO sale_items (sale_id, product_id, product_name, unit_name, quantity, unit_price, unit_cost, total) VALUES (?, ?, ?, ?, 1, 250, 125, 250)', [sale.id, noStockId, product.name, 'Piece']);
   await assert.rejects(updateProduct(db, noStockId, { ...product, sku: 'TEST-2', secondaryUnitId: 3, conversionRate: 20 }), /sales exist/);
 });
+
+test('paged stock lookups preserve search, ordering, zero stock and stock filters', async (t) => {
+  const db = createDatabase(t);
+  await migrateDatabase(db);
+  const inputs = [
+    { name: 'alpha', openingStock: 5 },
+    { name: 'Beta', openingStock: 1 },
+    { name: 'gamma', openingStock: 0 },
+    { name: 'Service', trackInventory: false },
+  ];
+  const ids = [];
+  for (const [index, input] of inputs.entries()) {
+    ids.push(await createProduct(db, { ...product, sku: `PAGE-${index}`, ...input }));
+  }
+  const all = await getProducts(db);
+  assert.deepEqual(all.map(row => row.id), ids);
+  assert.deepEqual(all.map(row => row.stock_quantity), [5, 1, 0, 0]);
+  assert.deepEqual((await getProducts(db, { limit: 2, offset: 2 })).map(row => row.id), ids.slice(2));
+  assert.deepEqual((await getProducts(db, { search: 'PAGE-1' })).map(row => row.id), [ids[1]]);
+  assert.deepEqual((await getProducts(db, { stock: 'in-stock' })).map(row => row.id), ids.slice(0, 2));
+  assert.deepEqual((await getProducts(db, { stock: 'low-stock' })).map(row => row.id), [ids[1]]);
+  assert.deepEqual((await getProducts(db, { stock: 'out-of-stock' })).map(row => row.id), [ids[2]]);
+  await adjustStock(db, { productId: ids[0], quantity: 4, direction: 'decrease', reason: 'Stock count correction' });
+  assert.equal((await getProductById(db, ids[0])).stock_quantity, 1);
+  assert.deepEqual((await getProducts(db, { stock: 'low-stock' })).map(row => row.id), ids.slice(0, 2));
+});

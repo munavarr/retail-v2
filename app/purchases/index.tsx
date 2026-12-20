@@ -1,3 +1,4 @@
+import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ArrowLeft, Plus, Search, X } from 'lucide-react-native';
@@ -60,7 +61,7 @@ export default function PurchasesScreen() {
 
   useEffect(() => {
     const timer = setTimeout(
-      () => setQuery({ search: search.trim(), fromDate, toDate }),
+      () => setQuery(previous => previous.search === search.trim() && previous.fromDate === fromDate && previous.toDate === toDate ? previous : { search: search.trim(), fromDate, toDate }),
       300,
     );
     return () => clearTimeout(timer);
@@ -79,19 +80,27 @@ export default function PurchasesScreen() {
           rawFiltersRef.current.fromDate !== query.fromDate ||
           rawFiltersRef.current.toDate !== query.toDate)
       )
-        return;
+        return false;
+      if (reset) {
+        // A new filter also supersedes pending pages when date validation fails.
+        generation.current += 1;
+        loadingMore.current = false;
+        refreshingRef.current = false;
+        setLoadingMoreState(false);
+        setRefreshing(false);
+      }
       const invalidDate =
         (query.fromDate !== '' && !validDate(query.fromDate)) ||
         (query.toDate !== '' && !validDate(query.toDate));
       if (invalidDate) {
         setFilterError('Enter dates as YYYY-MM-DD.');
         if (reset) setLoading(false);
-        return;
+        return false;
       }
       if (query.fromDate && query.toDate && query.fromDate > query.toDate) {
         setFilterError('From date must be on or before To date.');
         if (reset) setLoading(false);
-        return;
+        return false;
       }
       setFilterError(null);
       const token = ++generation.current;
@@ -116,7 +125,7 @@ export default function PurchasesScreen() {
           reset ? 0 : Math.floor(itemsRef.current.length / PAGE_SIZE),
           PAGE_SIZE,
         );
-        if (token !== generation.current) return;
+        if (token !== generation.current) return false;
         const next = reset
           ? result.purchases
           : [...itemsRef.current, ...result.purchases];
@@ -126,6 +135,7 @@ export default function PurchasesScreen() {
         setError(null);
         failedRequestRef.current = null;
         setFailedRequest(null);
+        return true;
       } catch (e) {
         if (token === generation.current) {
           failedRequestRef.current = reset ? 'refresh' : 'pagination';
@@ -134,6 +144,7 @@ export default function PurchasesScreen() {
             e instanceof Error ? e.message : 'Unable to load purchase history.',
           );
         }
+        return false;
       } finally {
         if (token === generation.current) {
           setLoading(false);
@@ -149,16 +160,17 @@ export default function PurchasesScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      itemsRef.current = [];
-      hasMore.current = true;
-      void load(true);
       return () => {
         generation.current += 1;
         loadingMore.current = false;
         refreshingRef.current = false;
+        setLoading(false); setRefreshing(false); setLoadingMoreState(false);
       };
-    }, [load]),
+    }, []),
   );
+
+  const loadFirstPage = useCallback(() => load(true), [load]);
+  const refresh = useDatabaseFocusRefresh(db, loadFirstPage);
 
   const status = (purchase: PurchaseHistory) =>
     purchase.outstandingAmount <= 0
@@ -247,7 +259,7 @@ export default function PurchasesScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void load(true)}
+            onRefresh={() => void refresh()}
           />
         }
         onEndReached={() => void load(false)}

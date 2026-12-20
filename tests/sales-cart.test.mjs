@@ -29,3 +29,15 @@ test('untracked products ignore stock limits', () => {
   const state = addCartItem(EMPTY_SALE_CART, { ...product, track_inventory: 0, stock_quantity: 0 }, primary, 100.5);
   assert.equal(state.items[0].quantity, 100.5);
 });
+
+test('editing a secondary-unit line preserves the other line and its identity', () => {
+  const [primary, secondary] = sellingUnits(product);
+  let state = addCartItem(EMPTY_SALE_CART, product, primary, 2);
+  state = addCartItem(state, product, secondary, 1);
+  const primaryItem = state.items[0];
+  state = updateCartItem(state, product, secondary, 0.5, state.items[1]);
+  assert.equal(state.items[0], primaryItem);
+  assert.equal(state.items[1].sellingUnitId, secondary.id);
+  assert.equal(state.items[1].primaryQuantity, 2.5);
+  assert.equal(getCartTotalPaise(state), 2000);
+});

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { createDatabase, snapshot } from './helpers/database.mjs';
 
@@ -7,6 +11,7 @@ const { migrateDatabase, migrateProductsInventory } =
   await import('../src/database/migrations/index.ts');
 const { DATABASE_VERSION, SCHEMA_V1 } =
   await import('../src/database/schema.ts');
+const { getDatabaseRevision } = await import('../src/database/revision.ts');
 
 test('fresh database migrates completely and subsequent launches do no schema work', async (t) => {
   const db = createDatabase(t);
@@ -27,9 +32,38 @@ test('fresh database migrates completely and subsequent launches do no schema wo
   ]);
   const before = await snapshot(db);
   db.statements.length = 0;
+  let transactions = 0;
+  const transaction = db.withExclusiveTransactionAsync;
+  db.withExclusiveTransactionAsync = async (callback) => {
+    transactions += 1;
+    return transaction(callback);
+  };
   await migrateDatabase(db);
   assert.deepEqual(await snapshot(db), before);
   assert.equal(db.statements.length, 1); // Connection PRAGMAs only.
+  assert.equal(transactions, 0);
+});
+
+test('freshness checks detect local writes and committed writes on other connections', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'retail-revision-'));
+  const path = join(directory, 'test.db');
+  const reader = new DatabaseSync(path);
+  const writer = new DatabaseSync(path);
+  t.after(() => { writer.close(); reader.close(); rmSync(directory, { recursive: true }); });
+  reader.exec('PRAGMA journal_mode = WAL; CREATE TABLE items (id INTEGER PRIMARY KEY, quantity INTEGER);');
+  const db = { getFirstAsync: async (sql) => reader.prepare(sql).get() };
+  const initial = await getDatabaseRevision(db);
+  assert.equal(await getDatabaseRevision(db), initial);
+  reader.exec('INSERT INTO items VALUES (1, 10)');
+  const local = await getDatabaseRevision(db);
+  assert.notEqual(local, initial);
+  writer.exec('BEGIN; UPDATE items SET quantity = 9 WHERE id = 1;');
+  assert.equal(await getDatabaseRevision(db), local);
+  writer.exec('COMMIT');
+  const committed = await getDatabaseRevision(db);
+  assert.notEqual(committed, local);
+  writer.exec('BEGIN; UPDATE items SET quantity = 8 WHERE id = 1; ROLLBACK;');
+  assert.equal(await getDatabaseRevision(db), committed);
 });
 
 for (const version of [1, 2, 3]) {

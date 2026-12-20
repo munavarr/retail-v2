@@ -5,8 +5,14 @@ import type {
   PurchaseHistory,
   PurchaseHistoryFilters,
   PurchaseItemRow,
+  OutstandingPurchase,
+  OutstandingSupplierBalance,
+  OutstandingSummary,
+  PurchasePaymentHistory,
   PurchasePaymentRow,
   PurchaseRow,
+  RecordedPurchasePayment,
+  RecordPurchasePaymentInput,
 } from './purchases.types';
 import type { PaymentMethod } from '../sales/sales.types';
 
@@ -377,4 +383,239 @@ export async function getPurchaseDetails(
       [id],
     ),
   };
+}
+
+export async function getOutstandingSupplierBalances(
+  db: SQLiteDatabase,
+  search = '',
+  page = 0,
+  pageSize = 20,
+): Promise<{
+  suppliers: OutstandingSupplierBalance[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}> {
+  pageArgs(page, pageSize);
+  const term = search.trim();
+  const rows = await db.getAllAsync<{
+    supplier_id: number;
+    supplier_name: string;
+    outstanding_amount: number;
+    invoice_count: number;
+  }>(
+    `SELECT p.supplier_id,
+      COALESCE(s.name, MAX(p.supplier_name_snapshot), '') supplier_name,
+      SUM(p.total - COALESCE(pp.paid, 0)) outstanding_amount,
+      COUNT(*) invoice_count
+    FROM purchases p
+    LEFT JOIN suppliers s ON s.id=p.supplier_id
+    LEFT JOIN (
+      SELECT purchase_id, SUM(amount) paid
+      FROM purchase_payments
+      GROUP BY purchase_id
+    ) pp ON pp.purchase_id=p.id
+    WHERE p.status='completed' AND p.supplier_id IS NOT NULL
+      AND p.total > COALESCE(pp.paid, 0)
+      AND (?='' OR COALESCE(s.name, p.supplier_name_snapshot, '') LIKE ?)
+    GROUP BY p.supplier_id, s.name
+    ORDER BY supplier_name COLLATE NOCASE, p.supplier_id
+    LIMIT ? OFFSET ?`,
+    [term, `%${term}%`, pageSize + 1, page * pageSize],
+  );
+  return {
+    suppliers: rows.slice(0, pageSize).map((row) => ({
+      supplierId: row.supplier_id,
+      supplierName: row.supplier_name,
+      outstandingAmount: row.outstanding_amount,
+      outstandingInvoiceCount: row.invoice_count,
+    })),
+    page,
+    pageSize,
+    hasMore: rows.length > pageSize,
+  };
+}
+
+export async function getOutstandingSummary(
+  db: SQLiteDatabase,
+): Promise<OutstandingSummary> {
+  const row = await db.getFirstAsync<{
+    outstanding_amount: number;
+    supplier_count: number;
+    invoice_count: number;
+  }>(
+    `SELECT COALESCE(SUM(outstanding), 0) outstanding_amount,
+      COUNT(DISTINCT supplier_id) supplier_count,
+      COUNT(*) invoice_count
+    FROM (
+      SELECT p.id, p.supplier_id,
+        p.total - COALESCE(SUM(pp.amount), 0) outstanding
+      FROM purchases p
+      LEFT JOIN purchase_payments pp ON pp.purchase_id=p.id
+      WHERE p.status='completed'
+      GROUP BY p.id
+      HAVING outstanding > 0
+    )`,
+  );
+  return {
+    outstandingAmount: row?.outstanding_amount ?? 0,
+    outstandingSupplierCount: row?.supplier_count ?? 0,
+    outstandingInvoiceCount: row?.invoice_count ?? 0,
+  };
+}
+
+export async function getOutstandingPurchasesBySupplier(
+  db: SQLiteDatabase,
+  supplierId: number,
+): Promise<OutstandingPurchase[]> {
+  if (!validId(supplierId)) throw new Error('Invalid supplier ID.');
+  const rows = await db.getAllAsync<{
+    id: number;
+    purchase_number: string;
+    supplier_invoice_number: string | null;
+    purchase_date: string;
+    total_amount: number;
+    paid_amount: number;
+  }>(
+    `SELECT p.id,p.purchase_number,p.supplier_invoice_number,p.purchase_date,
+      p.total total_amount,COALESCE(SUM(pp.amount),0) paid_amount
+    FROM purchases p
+    LEFT JOIN purchase_payments pp ON pp.purchase_id=p.id
+    WHERE p.supplier_id=? AND p.status='completed'
+    GROUP BY p.id
+    HAVING p.total > paid_amount
+    ORDER BY p.purchase_date,p.id`,
+    [supplierId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    purchaseNumber: row.purchase_number,
+    supplierInvoiceNumber: row.supplier_invoice_number,
+    purchaseDate: row.purchase_date,
+    totalAmount: row.total_amount,
+    paidAmount: row.paid_amount,
+    outstandingAmount: row.total_amount - row.paid_amount,
+    paymentStatus: row.paid_amount === 0 ? 'unpaid' : 'partially_paid',
+  }));
+}
+
+export async function recordPurchasePayment(
+  db: SQLiteDatabase,
+  input: RecordPurchasePaymentInput,
+): Promise<RecordedPurchasePayment> {
+  const requestId = input.paymentRequestId.trim();
+  const referenceNumber = input.referenceNumber?.trim() || null;
+  const notes = input.notes?.trim() || null;
+  if (!requestId) throw new Error('A payment request ID is required.');
+  if (!validId(input.purchaseId)) throw new Error('Invalid purchase ID.');
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0)
+    throw new Error('Payment amount must be a positive integer.');
+  if (!METHODS.includes(input.paymentMethod))
+    throw new Error('Invalid payment method.');
+
+  let result!: RecordedPurchasePayment;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const prior = await tx.getFirstAsync<{
+      id: number;
+      purchase_id: number;
+      amount: number;
+      payment_method: PaymentMethod;
+      reference_number: string | null;
+      notes: string | null;
+    }>(
+      `SELECT id,purchase_id,amount,payment_method,reference_number,notes
+       FROM purchase_payments WHERE payment_request_id=?`,
+      [requestId],
+    );
+    if (prior) {
+      if (
+        prior.purchase_id !== input.purchaseId ||
+        prior.amount !== input.amount ||
+        prior.payment_method !== input.paymentMethod ||
+        prior.reference_number !== referenceNumber ||
+        prior.notes !== notes
+      )
+        throw new Error(
+          'Payment request ID was already used for a different payment.',
+        );
+      const purchase = await tx.getFirstAsync<{ total: number }>(
+        "SELECT total FROM purchases WHERE id=? AND status='completed'",
+        [prior.purchase_id],
+      );
+      if (!purchase) throw new Error('Purchase not found.');
+      const paid = await tx.getFirstAsync<{ amount: number }>(
+        'SELECT COALESCE(SUM(amount),0) amount FROM purchase_payments WHERE purchase_id=?',
+        [prior.purchase_id],
+      );
+      result = {
+        id: prior.id,
+        purchaseId: prior.purchase_id,
+        amount: prior.amount,
+        outstandingAmount: purchase.total - (paid?.amount ?? 0),
+      };
+      return;
+    }
+
+    const purchase = await tx.getFirstAsync<{ total: number; paid: number }>(
+      `SELECT p.total,COALESCE(SUM(pp.amount),0) paid
+       FROM purchases p
+       LEFT JOIN purchase_payments pp ON pp.purchase_id=p.id
+       WHERE p.id=? AND p.status='completed'
+       GROUP BY p.id`,
+      [input.purchaseId],
+    );
+    if (!purchase) throw new Error('Purchase not found.');
+    const outstanding = purchase.total - purchase.paid;
+    if (input.amount > outstanding)
+      throw new Error('Payment cannot exceed the outstanding balance.');
+    const inserted = await tx.runAsync(
+      `INSERT INTO purchase_payments
+       (purchase_id,amount,payment_method,reference_number,notes,payment_request_id)
+       VALUES (?,?,?,?,?,?)`,
+      [
+        input.purchaseId,
+        input.amount,
+        input.paymentMethod,
+        referenceNumber,
+        notes,
+        requestId,
+      ],
+    );
+    result = {
+      id: inserted.lastInsertRowId,
+      purchaseId: input.purchaseId,
+      amount: input.amount,
+      outstandingAmount: outstanding - input.amount,
+    };
+  });
+  return result;
+}
+
+export async function getPurchasePaymentHistory(
+  db: SQLiteDatabase,
+  purchaseId: number,
+): Promise<PurchasePaymentHistory[]> {
+  if (!validId(purchaseId)) throw new Error('Invalid purchase ID.');
+  const rows = await db.getAllAsync<{
+    id: number;
+    payment_request_id: string | null;
+    amount: number;
+    payment_method: PaymentMethod;
+    reference_number: string | null;
+    notes: string | null;
+    payment_date: string;
+  }>(
+    `SELECT id,payment_request_id,amount,payment_method,reference_number,notes,payment_date
+     FROM purchase_payments WHERE purchase_id=? ORDER BY payment_date,id`,
+    [purchaseId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    paymentRequestId: row.payment_request_id,
+    amount: row.amount,
+    paymentMethod: row.payment_method,
+    referenceNumber: row.reference_number,
+    notes: row.notes,
+    paymentDate: row.payment_date,
+  }));
 }

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+
 import { useFocusEffect } from 'expo-router';
 
 import { getDashboardData } from './dashboard.repository';
@@ -16,10 +17,13 @@ export function useDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const requestId = useRef(0);
+  const loadedRange = useRef<string | null>(null);
 
   const load = useCallback(
     async (refresh = false) => {
       const currentRequest = ++requestId.current;
+      const rangeKey = `${period}:${new Date().toDateString()}`;
+      loadedRange.current = null;
 
       setIsLoading(!refresh);
       setIsRefreshing(refresh);
@@ -31,6 +35,7 @@ export function useDashboard() {
 
         if (currentRequest === requestId.current) {
           setData(result);
+          loadedRange.current = rangeKey;
         }
       } catch {
         if (currentRequest === requestId.current) {
@@ -48,12 +53,13 @@ export function useDashboard() {
 
   useFocusEffect(
     useCallback(() => {
-      void load();
+      if (loadedRange.current !== `${period}:${new Date().toDateString()}`)
+        void load();
 
       return () => {
         requestId.current += 1;
       };
-    }, [load]),
+    }, [load, period]),
   );
 
   const refresh = useCallback(() => {

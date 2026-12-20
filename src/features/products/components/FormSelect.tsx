@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { useDeferredValue, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -37,6 +38,7 @@ export function FormSelect({
   error,
   onCreate,
 }: FormSelectProps) {
+  const reducedMotion = useReducedMotion();
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -53,13 +55,13 @@ export function FormSelect({
 
   const selected = options.find((option) => option.value === value);
 
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const deferredSearch = useDeferredValue(search.trim().toLowerCase());
+  const filteredOptions = useMemo(() => options.filter((option) =>
+    option.label.toLowerCase().includes(deferredSearch),
+  ), [deferredSearch, options]);
 
   function close() {
     setVisible(false);
-    setSearch('');
   }
 
   function select(nextValue: string) {
@@ -76,12 +78,13 @@ export function FormSelect({
 
       <Pressable
         disabled={disabled}
-        onPress={() => setVisible(true)}
+        onPress={() => { setSearch(''); setVisible(true); }}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${selected?.label ?? placeholder}`}
         accessibilityState={{ disabled }}
-        style={[
+        style={({pressed}) => [
           styles.trigger,
+          pressed && { opacity: 0.68 },
           {
             borderColor: error ? colors.error : colors.border,
             backgroundColor: disabled ? colors.surface : colors.background,
@@ -114,7 +117,7 @@ export function FormSelect({
 
       <Modal
         visible={visible}
-        animationType="slide"
+        animationType={reducedMotion ? "none" : "slide"}
         onRequestClose={close}
         presentationStyle="pageSheet"
       >

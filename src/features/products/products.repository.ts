@@ -11,6 +11,8 @@ import type {
   ProductSummary,
 } from './products.types';
 
+const PRODUCT_STOCK = 'COALESCE((SELECT SUM(sm.quantity) FROM stock_movements sm WHERE sm.product_id = p.id), 0)';
+
 const PRODUCT_SELECT = `
   SELECT
     p.*,
@@ -19,12 +21,11 @@ const PRODUCT_SELECT = `
     u.symbol AS unit_symbol,
     su.name AS secondary_unit_name,
     su.symbol AS secondary_unit_symbol,
-    COALESCE(s.quantity, 0) AS stock_quantity
+    ${PRODUCT_STOCK} AS stock_quantity
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
   INNER JOIN units u ON u.id = p.unit_id
   LEFT JOIN units su ON su.id = p.secondary_unit_id
-  LEFT JOIN product_stock s ON s.product_id = p.id
 `;
 
 function validateProduct(input: ProductInput): void {
@@ -263,18 +264,18 @@ export async function getProducts(
 
   switch (filters.stock) {
     case 'in-stock':
-      conditions.push('p.track_inventory = 1 AND COALESCE(s.quantity, 0) > 0');
+      conditions.push(`p.track_inventory = 1 AND ${PRODUCT_STOCK} > 0`);
       break;
 
     case 'low-stock':
       conditions.push(`
-        p.track_inventory = 1 AND COALESCE(s.quantity, 0) > 0
-        AND COALESCE(s.quantity, 0) <= p.reorder_level
+        p.track_inventory = 1 AND ${PRODUCT_STOCK} <= p.reorder_level
+        AND ${PRODUCT_STOCK} > 0
       `);
       break;
 
     case 'out-of-stock':
-      conditions.push('p.track_inventory = 1 AND COALESCE(s.quantity, 0) = 0');
+      conditions.push(`p.track_inventory = 1 AND ${PRODUCT_STOCK} = 0`);
       break;
   }
 
