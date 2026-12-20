@@ -6,10 +6,15 @@ export type StockMovementType =
   | 'purchase_return'
   | 'adjustment';
 
-export type StockAdjustmentDirection = 'increase' | 'decrease';
+export type StockAdjustmentType = 'in' | 'out';
 
 export type StockAdjustmentReason =
-  'Stock count correction' | 'Damage' | 'Loss' | 'Other';
+  | 'stock correction'
+  | 'found stock'
+  | 'damaged stock'
+  | 'lost stock'
+  | 'expired stock'
+  | 'other';
 
 export interface StockMovement {
   id: number;
@@ -24,9 +29,11 @@ export interface StockMovement {
 }
 
 export interface StockAdjustmentInput {
+  requestId: string;
   productId: number;
-  direction: StockAdjustmentDirection;
+  type: StockAdjustmentType;
+  unitId: number;
   quantity: number;
   reason: StockAdjustmentReason;
-  notes?: string;
+  notes?: string | null;
 }
