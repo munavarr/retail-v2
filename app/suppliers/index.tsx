@@ -1,1 +1,36 @@
-export { default } from '../../src/components/shared/ComingSoonScreen';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Building2, ChevronRight, Plus, Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { getSuppliers } from '../../src/features/suppliers/suppliers.repository';
+import type { Supplier } from '../../src/features/suppliers/suppliers.types';
+
+const PAGE_SIZE = 50;
+const C = { bg: '#FFF', text: '#0F172A', muted: '#64748B', border: '#E2E8F0', surface: '#F8FAFC', primary: '#2563EB', error: '#DC2626' } as const;
+type Filter = 'active' | 'archived';
+
+export default function SuppliersScreen() {
+  const db = useSQLiteContext(); const router = useRouter();
+  const [search, setSearch] = useState(''); const [query, setQuery] = useState(''); const [filter, setFilter] = useState<Filter>('active');
+  const [rows, setRows] = useState<Supplier[]>([]); const [loading, setLoading] = useState(true); const [refreshing, setRefreshing] = useState(false); const [loadingMore, setLoadingMore] = useState(false); const [error, setError] = useState<string | null>(null); const [hasMore, setHasMore] = useState(true);
+  const request = useRef(0); const offset = useRef(0); const busyMore = useRef(false); const focused = useRef(false);
+  useEffect(() => { const timer = setTimeout(() => setQuery(search.trim()), 250); return () => clearTimeout(timer); }, [search]);
+  const load = useCallback(async (append = false, refresh = false) => {
+    if (!focused.current || (append && busyMore.current)) return; const start = append ? offset.current : 0; const id = ++request.current;
+    if (append) { busyMore.current = true; setLoadingMore(true); } else { setLoading(!refresh); setRefreshing(refresh); setError(null); }
+    try { const result = await getSuppliers(db, { search: query, isActive: filter === 'active', limit: PAGE_SIZE, offset: start }); if (!focused.current || id !== request.current) return; offset.current = start + result.length; setRows(current => append ? [...current, ...result] : result); setHasMore(result.length === PAGE_SIZE); }
+    catch (cause) { if (id === request.current) setError(cause instanceof Error ? cause.message : 'Unable to load suppliers.'); }
+    finally { if (id === request.current) { setLoading(false); setRefreshing(false); } if (append) { busyMore.current = false; setLoadingMore(false); } }
+  }, [db, filter, query]);
+  useEffect(() => { if (focused.current) void load(); }, [load]);
+  useFocusEffect(useCallback(() => { focused.current = true; void load(false, true); return () => { focused.current = false; request.current += 1; }; }, [load]));
+  const empty = !loading && !error && rows.length === 0;
+  return <SafeAreaView style={s.page} edges={['top', 'left', 'right']}><FlatList data={rows} keyExtractor={item => String(item.id)} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(false, true)} tintColor={C.primary} />} onEndReached={() => { if (hasMore) void load(true); }} onEndReachedThreshold={0.35}
+    ListHeaderComponent={<View style={s.header}><View style={s.titleRow}><Text accessibilityRole="header" style={s.title}>Suppliers</Text><Pressable accessibilityRole="button" accessibilityLabel="Add supplier" onPress={() => router.push('/suppliers/create')} style={s.add}><Plus size={18} color={C.bg} /><Text style={s.addText}>Add Supplier</Text></Pressable></View><View style={s.search}><Search size={19} color={C.muted} /><TextInput accessibilityLabel="Search suppliers" style={s.input} placeholder="Search suppliers..." placeholderTextColor={C.muted} value={search} onChangeText={setSearch} />{search ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')}><X size={17} color={C.muted} /></Pressable> : null}</View><View style={s.filters}>{(['active', 'archived'] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={[s.filter, filter === value && s.selected]}><Text style={[s.filterText, filter === value && s.selectedText]}>{value === 'active' ? 'Active' : 'Archived'}</Text></Pressable>)}</View></View>}
+    renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`Open supplier ${item.name}`} onPress={() => router.push({ pathname: '/suppliers/[id]', params: { id: String(item.id) } })} style={({ pressed }) => [s.row, pressed && s.pressed]}><View style={s.icon}><Building2 size={20} color={C.primary} /></View><View style={s.details}><Text style={s.name}>{item.name}</Text><Text style={s.phone}>{item.phone || 'No phone number'}</Text></View><ChevronRight size={19} color={C.muted} /></Pressable>}
+    ItemSeparatorComponent={() => <View style={s.separator} />} ListFooterComponent={loadingMore ? <ActivityIndicator style={s.footer} color={C.primary} /> : undefined} ListEmptyComponent={loading ? <View style={s.state}><ActivityIndicator color={C.primary} /><Text style={s.muted}>Loading suppliers...</Text></View> : error ? <View style={s.state}><Text style={s.error}>{error}</Text><Pressable onPress={() => void load()} style={s.retry}><Text style={s.selectedText}>Retry</Text></Pressable></View> : empty ? <View style={s.state}><Building2 size={28} color={C.muted} /><Text style={s.name}>No suppliers found</Text><Text style={s.muted}>Try a different search or filter.</Text></View> : undefined} /></SafeAreaView>;
+}
+
+const s = StyleSheet.create({ page: { flex: 1, backgroundColor: C.bg }, header: { padding: 20, paddingBottom: 12 }, titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }, title: { fontSize: 28, fontWeight: '700', color: C.text }, add: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.primary, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8 }, addText: { color: C.bg, fontWeight: '600', fontSize: 13 }, search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingHorizontal: 12, height: 44 }, input: { flex: 1, color: C.text, fontSize: 15 }, filters: { flexDirection: 'row', gap: 8, marginTop: 12 }, filter: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: C.surface }, selected: { backgroundColor: '#EFF6FF' }, filterText: { color: C.muted, fontWeight: '600' }, selectedText: { color: C.primary, fontWeight: '600' }, row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 12 }, icon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' }, details: { flex: 1 }, name: { color: C.text, fontSize: 16, fontWeight: '600' }, phone: { color: C.muted, fontSize: 13, marginTop: 3 }, separator: { height: 1, backgroundColor: C.border, marginLeft: 70 }, state: { alignItems: 'center', padding: 40, gap: 10 }, muted: { color: C.muted }, error: { color: C.error, textAlign: 'center' }, retry: { padding: 10, borderWidth: 1, borderColor: C.border, borderRadius: 7 }, footer: { padding: 16 }, pressed: { opacity: 0.7 } });
