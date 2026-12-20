@@ -1,6 +1,6 @@
 export const DATABASE_NAME = 'retail.db';
 
-export const DATABASE_VERSION = 8;
+export const DATABASE_VERSION = 9;
 
 export const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS settings (

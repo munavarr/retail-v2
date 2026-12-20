@@ -2,6 +2,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { StockMovement, StockAdjustmentInput } from './inventory.types';
 
+const STOCK_PRECISION = 6;
+const roundStock = (value: number): number => Number(value.toFixed(STOCK_PRECISION));
+
 export async function getStockQuantity(
   db: SQLiteDatabase,
   productId: number,
@@ -17,7 +20,7 @@ export async function getStockQuantity(
     [productId],
   );
 
-  return result?.quantity ?? 0;
+  return roundStock(result?.quantity ?? 0);
 }
 
 export async function createStockAdjustment(
@@ -36,8 +39,7 @@ export async function createStockAdjustment(
   if (!Number.isSafeInteger(input.productId) || !Number.isSafeInteger(input.unitId)) throw new Error('Invalid product or unit.');
 
   await db.withExclusiveTransactionAsync(async (tx) => {
-    const existing = await tx.getFirstAsync('SELECT id FROM stock_movements WHERE type = \'adjustment\' AND reference_id = ?', [input.requestId]);
-    if (existing) return;
+    const existing = await tx.getFirstAsync<{ product_id: number; quantity: number; reason: string; notes: string | null; adjustment_unit_id: number | null }>('SELECT product_id, quantity, reason, notes, adjustment_unit_id FROM stock_movements WHERE type = \'adjustment\' AND reference_id = ?', [input.requestId]);
     const product = await tx.getFirstAsync<{
       id: number;
       purchase_price: number;
@@ -65,9 +67,16 @@ export async function createStockAdjustment(
     const primaryQuantity = Number((input.quantity * (isPrimary ? 1 : conversionRate!)).toFixed(6));
     if (!Number.isFinite(primaryQuantity) || primaryQuantity <= 0) throw new Error('Invalid converted quantity.');
     const quantity = input.type === 'in' ? primaryQuantity : -primaryQuantity;
+    if (existing) {
+      const expectedNotes = input.notes?.trim() || null;
+      if (existing.product_id !== input.productId || roundStock(existing.quantity) !== quantity || existing.reason !== input.reason || existing.notes !== expectedNotes || (existing.adjustment_unit_id != null && existing.adjustment_unit_id !== input.unitId)) {
+        throw new Error('Request ID was already used for a different adjustment.');
+      }
+      return;
+    }
     const currentStock = await getStockQuantity(tx, input.productId);
 
-    if (currentStock + quantity < 0) {
+    if (roundStock(currentStock + quantity) < 0) {
       throw new Error('Insufficient stock.');
     }
 
@@ -80,9 +89,10 @@ export async function createStockAdjustment(
           unit_cost,
           reason,
           notes,
-          reference_id
+          reference_id,
+          adjustment_unit_id
         )
-        VALUES (?, 'adjustment', ?, ?, ?, ?, ?)
+        VALUES (?, 'adjustment', ?, ?, ?, ?, ?, ?)
       `,
       [
         input.productId,
@@ -91,6 +101,7 @@ export async function createStockAdjustment(
         input.reason,
         input.notes?.trim() || null,
         input.requestId,
+        input.unitId,
       ],
     );
   });
