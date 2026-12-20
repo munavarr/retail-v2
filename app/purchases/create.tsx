@@ -55,8 +55,12 @@ const parseRupees = (value: string) => {
   const paise = Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
   return Number.isSafeInteger(paise) ? paise : null;
 };
+const previewTotal = (quantity: string, price: string) => {
+  const paise = parseRupees(price);
+  return paise === null ? null : Math.round(Number(quantity) * paise);
+};
 type CartItem = ReturnType<typeof usePurchaseCart>['state']['items'][number];
-function SelectedSupplier({ db, id }: { db: ReturnType<typeof useSQLiteContext>; id: number }) { const [name, setName] = useState('Loading supplier…'); useEffect(() => { void getSupplierById(db, id).then((supplier) => setName(supplier?.name ?? 'Selected supplier')); }, [db, id]); return <Text style={s.name}>{name}</Text>; }
+function SelectedSupplier({ db, id }: { db: ReturnType<typeof useSQLiteContext>; id: number }) { const [name, setName] = useState('Loading supplier…'); useEffect(() => { let active = true; void getSupplierById(db, id).then((supplier) => { if (active) setName(supplier?.name ?? 'Selected supplier'); }).catch(() => { if (active) setName('Unable to load supplier'); }); return () => { active = false; }; }, [db, id]); return <Text style={s.name}>{name}</Text>; }
 
 export default function CreatePurchase() {
   const db = useSQLiteContext(),
@@ -149,7 +153,7 @@ export default function CreatePurchase() {
   }
   function saveItem() {
     if (!selected || !unit) return;
-    const paise = parseRupees(price);
+    const paise = previewTotal('1', price);
     if (paise === null) {
       setItemError('Enter a valid price, such as 12.50.');
       return;
