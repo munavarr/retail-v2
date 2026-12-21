@@ -221,6 +221,62 @@ export async function getOutstandingSalesByCustomer(
   }));
 }
 
+export async function getSalePaymentSummary(
+  db: SQLiteDatabase,
+  saleId: number,
+): Promise<{
+  id: number;
+  invoiceNumber: string;
+  customerId: number | null;
+  customerName: string | null;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  status: 'completed' | 'cancelled';
+} | null> {
+  validateId(saleId, 'sale');
+
+  const row = await db.getFirstAsync<{
+    id: number;
+    invoice_number: string;
+    customer_id: number | null;
+    customer_name_snapshot: string | null;
+    total: number;
+    paid: number;
+    status: 'completed' | 'cancelled';
+  }>(
+    `SELECT
+      s.id,
+      s.invoice_number,
+      s.customer_id,
+      s.customer_name_snapshot,
+      s.total,
+      COALESCE(SUM(p.amount), 0) AS paid,
+      s.status
+    FROM sales s
+    LEFT JOIN sale_payments p ON p.sale_id = s.id
+    WHERE s.id = ?
+    GROUP BY s.id`,
+    [saleId],
+  );
+
+  if (!row) return null;
+
+  const totalAmount = validateMoney(row.total, 'Sale total');
+  const paidAmount = validateMoney(row.paid, 'Paid amount');
+
+  return {
+    id: row.id,
+    invoiceNumber: row.invoice_number,
+    customerId: row.customer_id,
+    customerName: row.customer_name_snapshot,
+    totalAmount,
+    paidAmount,
+    outstandingAmount: validateBalance(totalAmount, paidAmount),
+    status: row.status,
+  };
+}
+
 async function getSaleBalance(
   db: SQLiteDatabase,
   saleId: number,
