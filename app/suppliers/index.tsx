@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -120,7 +121,7 @@ export default function SuppliersScreen() {
         failed.current = true;
 
         setError({
-          message: 'Unable to load suppliers. Please try again.',
+          message: 'Unable to load suppliers.',
           mode: nextMode,
         });
         return false;
@@ -172,7 +173,7 @@ export default function SuppliersScreen() {
         onPress={retry}
         style={styles.retry}
       >
-        <Text style={styles.selectedText}>Retry</Text>
+        <Text style={styles.selectedText}>Try again</Text>
       </Pressable>
     </View>
   );
@@ -201,7 +202,7 @@ export default function SuppliersScreen() {
             ]}
           >
             <Plus size={18} color={colors.surface} />
-            <Text style={styles.addText}>Add Supplier</Text>
+            <Text style={styles.addText}>Add supplier</Text>
           </Pressable>
         </View>
 
@@ -211,7 +212,7 @@ export default function SuppliersScreen() {
           <TextInput
             accessibilityLabel="Search suppliers"
             style={styles.input}
-            placeholder="Search suppliers..."
+            placeholder="Search suppliers"
             placeholderTextColor={colors.secondary}
             value={search}
             onChangeText={setSearch}
@@ -320,7 +321,7 @@ export default function SuppliersScreen() {
             <View style={styles.state}>
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.muted}>
-                Loading suppliers...
+                Loading suppliers…
               </Text>
             </View>
           ) : error ? (
@@ -363,7 +364,7 @@ export default function SuppliersScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: appColors.background,
   },
   header: {
     padding: 16,
@@ -390,7 +391,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 12,
     backgroundColor: colors.primary,
-    borderRadius: 8,
+    borderRadius: 16,
   },
   addText: {
     color: colors.surface,
@@ -405,9 +406,7 @@ const styles = StyleSheet.create({
     paddingLeft: 12,
     paddingRight: 4,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
   },
   input: {
     flex: 1,
@@ -430,13 +429,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: 'center',
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 22,
   },
   selected: {
     backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
   },
   filterText: {
     color: colors.secondary,
@@ -459,7 +455,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 40,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
@@ -502,9 +498,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
+    backgroundColor: colors.primaryLight,
   },
   footer: {
     padding: 16,

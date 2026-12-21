@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ChevronRight, Package, Plus, Search, X } from 'lucide-react-native';
@@ -35,8 +36,8 @@ const COLORS = {
   muted: '#64748B',
   border: '#E2E8F0',
   surface: '#F8FAFC',
-  primary: '#2563EB',
-  primarySoft: '#EFF6FF',
+  primary: '#15803D',
+  primarySoft: '#F0FDF4',
   warning: '#B45309',
   error: '#DC2626',
   success: '#15803D',
@@ -511,7 +512,7 @@ export default function ProductsScreen() {
         <View style={styles.emptyState} accessibilityLiveRegion="polite">
           <ActivityIndicator color={COLORS.primary} />
 
-          <Text style={styles.emptyDescription}>Loading products...</Text>
+          <Text style={styles.emptyDescription}>Loading products…</Text>
         </View>
       );
     }
@@ -520,8 +521,6 @@ export default function ProductsScreen() {
       return (
         <View style={styles.emptyState} accessibilityLiveRegion="polite">
           <Text style={styles.emptyTitle}>Unable to load products</Text>
-
-          <Text style={styles.emptyDescription}>Please try again.</Text>
 
           <Pressable
             accessibilityRole="button"
@@ -582,7 +581,7 @@ export default function ProductsScreen() {
         <View style={styles.footer} accessibilityLiveRegion="polite">
           <ActivityIndicator color={COLORS.primary} />
 
-          <Text style={styles.statusText}>Loading more products...</Text>
+          <Text style={styles.statusText}>Loading more products…</Text>
         </View>
       );
     }
@@ -665,7 +664,7 @@ export default function ProductsScreen() {
           <View style={styles.summaryStatus} accessibilityLiveRegion="polite">
             <ActivityIndicator size="small" color={COLORS.primary} />
 
-            <Text style={styles.statusText}>Updating counts...</Text>
+            <Text style={styles.statusText}>Updating counts…</Text>
           </View>
         )}
 
@@ -679,11 +678,11 @@ export default function ProductsScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retry product counts"
+              accessibilityLabel="Try loading product counts again"
               onPress={retrySummary}
               style={styles.textButton}
             >
-              <Text style={styles.secondaryButtonText}>Retry</Text>
+              <Text style={styles.secondaryButtonText}>Try again</Text>
             </Pressable>
           </View>
         )}
@@ -700,7 +699,7 @@ export default function ProductsScreen() {
           <TextInput
             accessibilityLabel="Search products"
             style={styles.searchInput}
-            placeholder="Search products..."
+            placeholder="Search products"
             placeholderTextColor={COLORS.muted}
             value={searchText}
             onChangeText={handleSearchChange}
@@ -765,11 +764,11 @@ export default function ProductsScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Retry refreshing products"
+            accessibilityLabel="Try refreshing products again"
             onPress={retryList}
             style={styles.textButton}
           >
-            <Text style={styles.secondaryButtonText}>Retry</Text>
+            <Text style={styles.secondaryButtonText}>Try again</Text>
           </Pressable>
         </View>
       )}
@@ -802,7 +801,7 @@ export default function ProductsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: appColors.background,
   },
   flex: {
     flex: 1,
@@ -812,8 +811,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
     gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
   },
   header: {
     flexDirection: 'row',
@@ -834,7 +831,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
-    borderRadius: 8,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 6,
@@ -858,15 +855,12 @@ const styles = StyleSheet.create({
     minWidth: 88,
     minHeight: 76,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    backgroundColor: COLORS.background,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface,
     padding: 12,
     gap: 4,
   },
   selectedSummaryCard: {
-    borderColor: COLORS.primary,
     backgroundColor: COLORS.primarySoft,
   },
   summaryValue: {
@@ -902,9 +896,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingLeft: 12,
     paddingRight: 4,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: COLORS.surface,
     gap: 8,
   },
@@ -935,13 +927,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    borderRadius: 22,
+    backgroundColor: COLORS.surface,
   },
   selectedFilter: {
-    borderColor: COLORS.primary,
     backgroundColor: COLORS.primarySoft,
   },
   filterLabel: {
@@ -970,10 +959,8 @@ const styles = StyleSheet.create({
   productIcon: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1041,13 +1028,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   secondaryButton: {
+    backgroundColor: COLORS.primarySoft,
     minHeight: 44,
     minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },

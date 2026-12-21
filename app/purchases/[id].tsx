@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 
 import {
   Stack,
@@ -423,7 +424,7 @@ export default function PurchaseDetailsScreen() {
           accessibilityRole="header"
           style={styles.headerTitle}
         >
-          Purchase Details
+          Purchase details
         </Text>
       </View>
 
@@ -732,7 +733,7 @@ export default function PurchaseDetailsScreen() {
               ]}
             >
               <Text style={styles.secondaryButtonText}>
-                New Purchase
+                New purchase
               </Text>
             </Pressable>
 
@@ -758,7 +759,7 @@ export default function PurchaseDetailsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   header: {
@@ -772,7 +773,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -923,7 +924,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primary,
     marginTop: 2,
   },
@@ -1040,7 +1041,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
@@ -1058,7 +1059,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 48,
     backgroundColor: colors.primary,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
@@ -1102,7 +1103,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
   },

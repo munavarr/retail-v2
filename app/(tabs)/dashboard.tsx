@@ -56,21 +56,21 @@ const quickActions = [
     icon: ShoppingCart,
   },
   {
-    label: 'Purchase',
+    label: 'New purchase',
     icon: PackagePlus,
   },
   {
-    label: 'Expense',
+    label: 'New expense',
     icon: Receipt,
   },
   {
-    label: 'Product',
+    label: 'New product',
     icon: Plus,
   },
 ] as const;
 
 function openFeature(feature: string) {
-  Alert.alert(feature, 'This feature is not available yet.');
+  Alert.alert(feature, 'Coming soon.');
 }
 
 export default function DashboardScreen() {
@@ -103,7 +103,7 @@ export default function DashboardScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.storeName}>My Store</Text>
+            <Text style={styles.storeName}>My store</Text>
 
             <Text style={styles.date}>{formatDate(new Date())}</Text>
           </View>
@@ -130,7 +130,11 @@ export default function DashboardScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setPeriod(item.value)}
-                style={[styles.filter, selected && styles.filterActive]}
+                style={({ pressed }) => [
+                  styles.filter,
+                  selected && styles.filterActive,
+                  pressed && styles.pressed,
+                ]}
               >
                 <Text
                   style={[
@@ -264,7 +268,7 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   onPress={() => openFeature('Receivables')}
                 >
-                  <Text style={styles.rowLabel}>To receive</Text>
+                  <Text style={styles.rowLabel}>Receivables</Text>
 
                   <Text style={[styles.rowValue, { color: colors.success }]}>
                     {formatCurrency(data.balances.receivable)}
@@ -280,7 +284,7 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   onPress={() => openFeature('Payables')}
                 >
-                  <Text style={styles.rowLabel}>To pay</Text>
+                  <Text style={styles.rowLabel}>Payables</Text>
 
                   <Text style={[styles.rowValue, { color: colors.danger }]}>
                     {formatCurrency(data.balances.payable)}

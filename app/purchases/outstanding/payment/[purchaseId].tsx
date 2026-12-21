@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../../../src/features/dashboard/dashboard.styles';
 
 import {
   Stack,
@@ -388,10 +389,11 @@ export default function RecordSupplierPaymentScreen() {
     } catch (error) {
       if (!mountedRef.current) return;
 
+      const message = error instanceof Error ? error.message : '';
       setSubmitError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to record payment. Please try again.',
+        /Payment cannot exceed the outstanding balance|Purchase not found/i.test(message)
+          ? message
+          : 'Unable to record payment. Review the details and try again.',
       );
     } finally {
       savingRef.current = false;
@@ -448,7 +450,7 @@ export default function RecordSupplierPaymentScreen() {
           accessibilityRole="header"
           style={styles.headerTitle}
         >
-          Record Payment
+          Record payment
         </Text>
       </View>
 
@@ -533,9 +535,6 @@ export default function RecordSupplierPaymentScreen() {
                   Fully paid
                 </Text>
 
-                <Text style={styles.settledDescription}>
-                  This purchase has no outstanding balance.
-                </Text>
               </View>
             ) : (
               <>
@@ -801,7 +800,7 @@ export default function RecordSupplierPaymentScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   keyboardContainer: {
@@ -821,7 +820,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
   },
 
   headerTitle: {
@@ -982,7 +981,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     gap: 8,
   },
 
@@ -1076,7 +1075,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 14,
     gap: 9,
@@ -1122,7 +1121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     backgroundColor: colors.primaryLight,
-    borderRadius: 10,
+    borderRadius: 16,
     justifyContent: 'center',
   },
 

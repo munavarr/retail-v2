@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -174,7 +175,7 @@ export default function CreateSupplierScreen() {
         notes: form.notes.trim() || null,
       });
     } catch {
-      setSaveError('Unable to save supplier. Please try again.');
+      setSaveError('Unable to save supplier. Try again.');
       submitting.current = false;
       setSaving(false);
       return;
@@ -209,7 +210,7 @@ export default function CreateSupplierScreen() {
             accessibilityRole="header"
             style={styles.title}
           >
-            Add Supplier
+            Add supplier
           </Text>
         </View>
 
@@ -226,7 +227,6 @@ export default function CreateSupplierScreen() {
           <Field
             label="Supplier name"
             required
-            placeholder="Enter supplier name"
             value={form.name}
             onChangeText={(value) => updateField('name', value)}
             error={errors.name}
@@ -236,7 +236,7 @@ export default function CreateSupplierScreen() {
 
           <Field
             label="Phone number"
-            placeholder="Enter phone number"
+            placeholder="e.g. 98765 43210"
             value={form.phone}
             onChangeText={(value) => updateField('phone', value)}
             keyboardType="phone-pad"
@@ -245,7 +245,7 @@ export default function CreateSupplierScreen() {
 
           <Field
             label="Email"
-            placeholder="Enter email address"
+            placeholder="e.g. name@example.com"
             value={form.email}
             onChangeText={(value) => updateField('email', value)}
             error={errors.email}
@@ -257,7 +257,7 @@ export default function CreateSupplierScreen() {
 
           <Field
             label="GSTIN"
-            placeholder="Enter GSTIN"
+            placeholder="e.g. 22AAAAA0000A1Z5"
             value={form.gstin}
             onChangeText={(value) =>
               updateField('gstin', value.toUpperCase())
@@ -269,7 +269,6 @@ export default function CreateSupplierScreen() {
 
           <Field
             label="Address"
-            placeholder="Enter address"
             value={form.address}
             onChangeText={(value) => updateField('address', value)}
             multiline
@@ -279,7 +278,6 @@ export default function CreateSupplierScreen() {
 
           <Field
             label="Notes"
-            placeholder="Additional notes"
             value={form.notes}
             onChangeText={(value) => updateField('notes', value)}
             multiline
@@ -318,7 +316,7 @@ export default function CreateSupplierScreen() {
             )}
 
             <Text style={styles.saveButtonText}>
-              {saving ? 'Saving...' : 'Save Supplier'}
+              {saving ? 'Saving…' : 'Save supplier'}
             </Text>
           </Pressable>
         </View>
@@ -330,7 +328,7 @@ export default function CreateSupplierScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: appColors.background,
   },
   container: {
     flex: 1,
@@ -418,7 +416,7 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 48,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.primary,
   },
   saveButtonText: {

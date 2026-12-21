@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ArrowLeft } from 'lucide-react-native';
@@ -121,11 +122,9 @@ export default function StockHistoryScreen() {
         setItems(next);
         hasMoreRef.current = movements.length === PAGE;
         setError(null);
-      } catch (e) {
+      } catch {
         if (token === generation.current)
-          setError(
-            e instanceof Error ? e.message : 'Unable to load stock history.',
-          );
+          setError('Unable to load stock history.');
       } finally {
         if (token === generation.current) {
           setLoading(false);
@@ -185,7 +184,7 @@ export default function StockHistoryScreen() {
           <ArrowLeft size={22} color={C.text} />
         </Pressable>
         <Text accessibilityRole="header" style={s.title}>
-          Stock History
+          Stock history
         </Text>
       </View>
       <FlatList
@@ -257,7 +256,7 @@ export default function StockHistoryScreen() {
               </Pressable>
             </View>
           ) : (
-            <Text style={s.empty}>No stock movements yet.</Text>
+            <Text style={s.empty}>No stock movements yet</Text>
           )
         }
         ListFooterComponent={
@@ -265,7 +264,7 @@ export default function StockHistoryScreen() {
             <View style={s.footerError}>
               <Text style={s.error}>{error}</Text>
               <Pressable onPress={() => void load(false)}>
-                <Text style={s.retry}>Retry</Text>
+                <Text style={s.retry}>Try again</Text>
               </Pressable>
             </View>
           ) : loading && items.length > 0 ? (
@@ -277,7 +276,7 @@ export default function StockHistoryScreen() {
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: C.bg },
+  page: { flex: 1, backgroundColor: appColors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

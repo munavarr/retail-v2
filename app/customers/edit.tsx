@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -166,7 +167,7 @@ export default function EditCustomerScreen() {
       });
     } catch {
       if (token === generation.current) {
-        setLoadError('Unable to load customer. Please try again.');
+        setLoadError('Unable to load customer.');
       }
     } finally {
       if (token === generation.current) setLoading(false);
@@ -241,7 +242,7 @@ export default function EditCustomerScreen() {
         notes: form.notes.trim() || null,
       });
     } catch {
-      setSaveError('Unable to save customer. Please try again.');
+      setSaveError('Unable to save customer. Try again.');
       submitting.current = false;
       setSaving(false);
       return;
@@ -279,7 +280,7 @@ export default function EditCustomerScreen() {
             accessibilityRole="header"
             style={styles.title}
           >
-            Edit Customer
+            Edit customer
           </Text>
         </View>
 
@@ -292,7 +293,7 @@ export default function EditCustomerScreen() {
           {loading ? (
             <View style={styles.state}>
               <ActivityIndicator color={colors.primary} />
-              <Text style={styles.muted}>Loading customer...</Text>
+              <Text style={styles.muted}>Loading customer…</Text>
             </View>
           ) : loadError ? (
             <View style={styles.state}>
@@ -302,7 +303,7 @@ export default function EditCustomerScreen() {
                 onPress={() => void loadCustomer()}
                 style={styles.retry}
               >
-                <Text style={styles.retryText}>Retry</Text>
+                <Text style={styles.retryText}>Try again</Text>
               </Pressable>
             </View>
           ) : (
@@ -314,7 +315,6 @@ export default function EditCustomerScreen() {
           <Field
             label="Customer name"
             required
-            placeholder="Enter customer name"
             value={form.name}
             onChangeText={(value) => updateField('name', value)}
             error={errors.name}
@@ -324,7 +324,7 @@ export default function EditCustomerScreen() {
 
           <Field
             label="Phone number"
-            placeholder="Enter phone number"
+            placeholder="e.g. 98765 43210"
             value={form.phone}
             onChangeText={(value) => updateField('phone', value)}
             keyboardType="phone-pad"
@@ -333,7 +333,7 @@ export default function EditCustomerScreen() {
 
           <Field
             label="Email"
-            placeholder="Enter email address"
+            placeholder="e.g. name@example.com"
             value={form.email}
             onChangeText={(value) => updateField('email', value)}
             error={errors.email}
@@ -345,7 +345,7 @@ export default function EditCustomerScreen() {
 
           <Field
             label="GSTIN"
-            placeholder="Enter GSTIN"
+            placeholder="e.g. 22AAAAA0000A1Z5"
             value={form.gstin}
             onChangeText={(value) =>
               updateField('gstin', value.toUpperCase())
@@ -357,7 +357,6 @@ export default function EditCustomerScreen() {
 
           <Field
             label="Address"
-            placeholder="Enter address"
             value={form.address}
             onChangeText={(value) => updateField('address', value)}
             multiline
@@ -367,7 +366,6 @@ export default function EditCustomerScreen() {
 
           <Field
             label="Notes"
-            placeholder="Additional notes"
             value={form.notes}
             onChangeText={(value) => updateField('notes', value)}
             multiline
@@ -408,7 +406,7 @@ export default function EditCustomerScreen() {
             )}
 
             <Text style={styles.saveButtonText}>
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save changes'}
             </Text>
           </Pressable>
         </View>
@@ -420,7 +418,7 @@ export default function EditCustomerScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: appColors.background,
   },
   container: {
     flex: 1,
@@ -516,7 +514,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
   },
   retryText: {
     color: colors.primary,
@@ -530,7 +528,7 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 48,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.primary,
   },
   saveButtonText: {

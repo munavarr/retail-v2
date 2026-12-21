@@ -142,7 +142,7 @@ export function FormSelect({
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search..."
+            placeholder="Search"
             accessibilityLabel={`Search ${label.toLowerCase()}`}
             placeholderTextColor={colors.secondary}
             autoCorrect={false}
@@ -212,7 +212,7 @@ export function FormSelect({
             )}
             ListEmptyComponent={
               <Text style={[styles.empty, { color: colors.secondary }]}>
-                No options found.
+                No options available
               </Text>
             }
           />
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   trigger: {
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 16,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -136,13 +137,11 @@ export default function PurchasesScreen() {
         failedRequestRef.current = null;
         setFailedRequest(null);
         return true;
-      } catch (e) {
+      } catch {
         if (token === generation.current) {
           failedRequestRef.current = reset ? 'refresh' : 'pagination';
           setFailedRequest(failedRequestRef.current);
-          setError(
-            e instanceof Error ? e.message : 'Unable to load purchase history.',
-          );
+          setError('Unable to load purchases.');
         }
         return false;
       } finally {
@@ -176,7 +175,7 @@ export default function PurchasesScreen() {
     purchase.outstandingAmount <= 0
       ? (['Paid', styles.paid] as const)
       : purchase.paidAmount > 0
-        ? (['Partially Paid', styles.partial] as const)
+        ? (['Partially paid', styles.partial] as const)
         : (['Unpaid', styles.unpaid] as const);
 
   return (
@@ -195,18 +194,18 @@ export default function PurchasesScreen() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="New Purchase"
+          accessibilityLabel="New purchase"
           onPress={() => router.push('/purchases/create')}
           style={styles.newButton}
         >
           <Plus size={18} color={colors.surface} />
-          <Text style={styles.newText}>New</Text>
+          <Text style={styles.newText}>New purchase</Text>
         </Pressable>
       </View>
       <View style={styles.filters}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Outstanding Payments"
+          accessibilityLabel="Supplier balances"
           onPress={() => router.push('/purchases/outstanding')}
           style={({ pressed }) => [
             styles.outstandingButton,
@@ -215,7 +214,7 @@ export default function PurchasesScreen() {
         >
           <Wallet size={18} color={colors.primary} />
           <Text style={styles.outstandingButtonText}>
-            Outstanding Payments
+            Supplier balances
           </Text>
         </Pressable>
         <View style={styles.search}>
@@ -290,7 +289,7 @@ export default function PurchasesScreen() {
                 <Pressable
                   onPress={() => void load(failedRequest === 'refresh', true)}
                 >
-                  <Text style={styles.retry}>Retry</Text>
+                  <Text style={styles.retry}>Try again</Text>
                 </Pressable>
               )}
             </View>
@@ -306,7 +305,7 @@ export default function PurchasesScreen() {
                   <Pressable
                     onPress={() => void load(failedRequest === 'refresh', true)}
                   >
-                    <Text style={styles.retry}>Retry</Text>
+                    <Text style={styles.retry}>Try again</Text>
                   </Pressable>
                 </>
               )}
@@ -358,15 +357,13 @@ export default function PurchasesScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
+  page: { flex: 1, backgroundColor: appColors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     padding: 16,
-    backgroundColor: colors.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
   title: { flex: 1, fontSize: 22, fontWeight: '700', color: colors.text },
   newButton: {
@@ -374,7 +371,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: colors.primary,
-    borderRadius: 8,
+    borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
@@ -386,9 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
   },
   outstandingButtonPressed: { opacity: 0.7 },
@@ -397,9 +392,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
     paddingHorizontal: 10,
   },
@@ -408,22 +401,18 @@ const styles = StyleSheet.create({
   dateInput: {
     flex: 1,
     minHeight: 40,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
     paddingHorizontal: 10,
     color: colors.text,
     fontSize: 12,
   },
-  invalid: { borderColor: colors.danger },
+  invalid: { backgroundColor: '#FEF2F2', color: colors.danger },
   list: { padding: 12, paddingTop: 4, gap: 10 },
   emptyList: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   card: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     gap: 5,
   },

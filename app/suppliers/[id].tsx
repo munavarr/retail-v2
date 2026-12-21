@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 
 import {
   useFocusEffect,
@@ -164,7 +165,7 @@ export default function SupplierDetailsScreen() {
           accessibilityRole="header"
           style={styles.title}
         >
-          Supplier Details
+          Supplier details
         </Text>
 
         {supplier && (
@@ -188,7 +189,7 @@ export default function SupplierDetailsScreen() {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={styles.muted}>
-            Loading supplier...
+            Loading supplier…
           </Text>
         </View>
       )}
@@ -201,9 +202,6 @@ export default function SupplierDetailsScreen() {
             Supplier not found
           </Text>
 
-          <Text style={styles.stateMessage}>
-            This supplier could not be found.
-          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -211,7 +209,7 @@ export default function SupplierDetailsScreen() {
             style={styles.secondaryButton}
           >
             <Text style={styles.editText}>
-              Back to Suppliers
+              Back to suppliers
             </Text>
           </Pressable>
         </View>
@@ -223,9 +221,6 @@ export default function SupplierDetailsScreen() {
             Unable to load supplier
           </Text>
 
-          <Text style={styles.stateMessage}>
-            Please try again.
-          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -234,7 +229,7 @@ export default function SupplierDetailsScreen() {
             }
             style={styles.secondaryButton}
           >
-            <Text style={styles.editText}>Retry</Text>
+            <Text style={styles.editText}>Try again</Text>
           </Pressable>
         </View>
       )}
@@ -328,7 +323,7 @@ export default function SupplierDetailsScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
   header: {
     flexDirection: 'row',
@@ -478,7 +473,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
   },
   pressed: {

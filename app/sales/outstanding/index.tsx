@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../../src/features/dashboard/dashboard.styles';
 import {
   Stack,
   useFocusEffect,
@@ -434,11 +435,11 @@ export default function OutstandingCustomersScreen() {
           {query ? 'No customers found' : 'All payments settled'}
         </Text>
 
-        <Text style={styles.emptyDescription}>
-          {query
-            ? 'Try searching with a different customer name or phone.'
-            : 'There are no outstanding customer payments.'}
-        </Text>
+        {query ? (
+          <Text style={styles.emptyDescription}>
+            Try a different customer name or phone number.
+          </Text>
+        ) : null}
       </View>
     );
   };
@@ -482,7 +483,7 @@ export default function OutstandingCustomersScreen() {
         </Pressable>
 
         <Text accessibilityRole="header" style={styles.headerTitle}>
-          Customer Payments
+            Customer balances
         </Text>
       </View>
 
@@ -524,7 +525,7 @@ export default function OutstandingCustomersScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            Outstanding customers
+            Customers with balances
           </Text>
 
           {searchPending && (
@@ -576,7 +577,7 @@ export default function OutstandingCustomersScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   header: {
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
   },
 
   headerTitle: {
@@ -842,7 +843,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',

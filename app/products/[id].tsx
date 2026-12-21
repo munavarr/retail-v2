@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import {
   Stack,
   useFocusEffect,
@@ -26,7 +27,7 @@ const colors = {
   muted: '#64748B',
   border: '#E2E8F0',
   surface: '#F8FAFC',
-  primary: '#2563EB',
+  primary: '#15803D',
   success: '#15803D',
   warning: '#B45309',
   error: '#DC2626',
@@ -107,7 +108,7 @@ export default function ProductDetailsScreen() {
           <ArrowLeft size={22} color={colors.text} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.title}>
-          Product Details
+          Product details
         </Text>
         {product && <Pressable accessibilityRole="button" accessibilityLabel="Edit product" style={styles.action} onPress={() => router.push(`/products/edit?id=${product.id}`)}><Pencil size={20} color={colors.text} /></Pressable>}
       </View>
@@ -158,12 +159,12 @@ export default function ProductDetailsScreen() {
           {product.is_active && product.track_inventory && (
             <Pressable accessibilityRole="button" style={styles.adjustButton} onPress={() => router.push(`/inventory/adjustment?productId=${product.id}`)}>
               <SlidersHorizontal size={18} color={colors.background} />
-              <Text style={styles.adjustButtonText}>Adjust Stock</Text>
+              <Text style={styles.adjustButtonText}>Adjust stock</Text>
             </Pressable>
           )}
           <Pressable accessibilityRole="button" style={styles.historyButton} onPress={() => router.push(`/inventory/history?productId=${product.id}`)}>
             <History size={18} color={colors.text} />
-            <Text style={styles.historyButtonText}>Stock History</Text>
+            <Text style={styles.historyButtonText}>Stock history</Text>
           </Pressable>
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -233,7 +234,7 @@ export default function ProductDetailsScreen() {
           {state.status === 'loading' ? (
             <>
               <ActivityIndicator color={colors.primary} />
-              <Text style={styles.label}>Loading product...</Text>
+              <Text style={styles.label}>Loading product…</Text>
             </>
           ) : (
             <>
@@ -260,7 +261,7 @@ export default function ProductDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: appColors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -296,9 +297,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
   },
-  adjustButton: { marginTop: 16, backgroundColor: colors.primary, borderRadius: 8, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  adjustButton: { marginTop: 16, backgroundColor: colors.primary, borderRadius: 16, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   adjustButtonText: { color: colors.background, fontWeight: '700' },
-  historyButton: { marginTop: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  historyButton: { marginTop: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   historyButtonText: { color: colors.text, fontWeight: '700' },
   stockValue: {
     fontSize: 24,

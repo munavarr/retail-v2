@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../../../src/features/dashboard/dashboard.styles';
 
 import {
   Stack,
@@ -378,7 +379,7 @@ export default function RecordCustomerPaymentScreen() {
       attemptRef.current?.key !== key
     ) {
       setSubmitError(
-        'Retry the unresolved payment before changing its details.',
+        'Resolve the previous payment attempt before changing its details.',
       );
       return;
     }
@@ -407,11 +408,15 @@ export default function RecordCustomerPaymentScreen() {
 
       const message = error instanceof Error
         ? error.message
-        : 'Unable to record payment. Please try again.';
+        : 'Unable to record payment. Try again.';
       if (isDefinitivePaymentError(message)) {
         attemptUnresolvedRef.current = false;
       }
-      setSubmitError(message);
+      setSubmitError(
+        isDefinitivePaymentError(message)
+          ? message
+          : 'Unable to record payment. Review the details and try again.',
+      );
       void loadSale(true);
     } finally {
       savingRef.current = false;
@@ -468,7 +473,7 @@ export default function RecordCustomerPaymentScreen() {
           accessibilityRole="header"
           style={styles.headerTitle}
         >
-          Record Payment
+          Record payment
         </Text>
       </View>
 
@@ -553,9 +558,6 @@ export default function RecordCustomerPaymentScreen() {
                   Fully paid
                 </Text>
 
-                <Text style={styles.settledDescription}>
-                  This sale has no outstanding balance.
-                </Text>
               </View>
             ) : (
               <>
@@ -821,7 +823,7 @@ export default function RecordCustomerPaymentScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   keyboardContainer: {
@@ -841,7 +843,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
   },
 
   headerTitle: {
@@ -1002,7 +1004,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     gap: 8,
   },
 
@@ -1096,7 +1098,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 14,
     gap: 9,
@@ -1142,7 +1144,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     backgroundColor: colors.primaryLight,
-    borderRadius: 10,
+    borderRadius: 16,
     justifyContent: 'center',
   },
 

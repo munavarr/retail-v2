@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 
 import {
   useFocusEffect,
@@ -220,8 +221,8 @@ export default function CustomerDetailsScreen() {
       if (focused.current) {
         setStatusError(
           shouldArchive
-            ? 'Unable to archive customer. Please try again.'
-            : 'Unable to restore customer. Please try again.',
+            ? 'Unable to archive customer. Try again.'
+            : 'Unable to restore customer. Try again.',
         );
       }
     } finally {
@@ -271,7 +272,7 @@ export default function CustomerDetailsScreen() {
           accessibilityRole="header"
           style={styles.title}
         >
-          Customer Details
+          Customer details
         </Text>
 
         {customer && (
@@ -296,7 +297,7 @@ export default function CustomerDetailsScreen() {
           <ActivityIndicator color={colors.primary} />
 
           <Text style={styles.muted}>
-            Loading customer...
+            Loading customer…
           </Text>
         </View>
       )}
@@ -309,9 +310,6 @@ export default function CustomerDetailsScreen() {
             Customer not found
           </Text>
 
-          <Text style={styles.stateMessage}>
-            This customer could not be found.
-          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -319,7 +317,7 @@ export default function CustomerDetailsScreen() {
             style={styles.secondaryButton}
           >
             <Text style={styles.editText}>
-              Back to Customers
+              Back to customers
             </Text>
           </Pressable>
         </View>
@@ -331,9 +329,6 @@ export default function CustomerDetailsScreen() {
             Unable to load customer
           </Text>
 
-          <Text style={styles.stateMessage}>
-            Please try again.
-          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -342,7 +337,7 @@ export default function CustomerDetailsScreen() {
             }
             style={styles.secondaryButton}
           >
-            <Text style={styles.editText}>Retry</Text>
+            <Text style={styles.editText}>Try again</Text>
           </Pressable>
         </View>
       )}
@@ -489,8 +484,8 @@ export default function CustomerDetailsScreen() {
             {updatingStatus && <ActivityIndicator size="small" color={isActive ? colors.surface : colors.primary} />}
             <Text style={[styles.statusButtonText, isActive && styles.archiveButtonText]}>
               {updatingStatus
-                ? isActive ? 'Archiving...' : 'Restoring...'
-                : isActive ? 'Archive Customer' : 'Restore Customer'}
+                ? isActive ? 'Archiving…' : 'Restoring…'
+                : isActive ? 'Archive customer' : 'Restore customer'}
             </Text>
           </Pressable>
         </ScrollView>
@@ -502,7 +497,7 @@ export default function CustomerDetailsScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
   header: {
     flexDirection: 'row',
@@ -591,7 +586,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
   },
   outstandingButtonText: {
@@ -688,7 +683,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
   },
   statusError: {
@@ -705,7 +700,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: colors.primary,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.surface,
   },
   archiveButton: {

@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useRouter } from 'expo-router';
 import { Building2, ChevronRight, ShoppingCart, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -26,7 +27,6 @@ export default function MoreScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Purchases"
-            accessibilityHint="View purchase history"
             onPress={() => router.push('/purchases')}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
@@ -35,7 +35,6 @@ export default function MoreScreen() {
             </View>
             <View style={styles.details}>
               <Text style={styles.name}>Purchases</Text>
-              <Text style={styles.description}>View purchase history</Text>
             </View>
             <ChevronRight size={20} color={colors.secondary} />
           </Pressable>
@@ -43,7 +42,6 @@ export default function MoreScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Customers"
-            accessibilityHint="Manage customer information"
             onPress={() => router.push('/customers')}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
@@ -53,10 +51,6 @@ export default function MoreScreen() {
 
             <View style={styles.details}>
               <Text style={styles.name}>Customers</Text>
-
-              <Text style={styles.description}>
-                Manage customer information
-              </Text>
             </View>
 
             <ChevronRight size={20} color={colors.secondary} />
@@ -65,7 +59,6 @@ export default function MoreScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Suppliers"
-            accessibilityHint="Manage supplier information"
             onPress={() => router.push('/suppliers')}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
@@ -75,10 +68,6 @@ export default function MoreScreen() {
 
             <View style={styles.details}>
               <Text style={styles.name}>Suppliers</Text>
-
-              <Text style={styles.description}>
-                Manage supplier information
-              </Text>
             </View>
 
             <ChevronRight size={20} color={colors.secondary} />
@@ -92,14 +81,12 @@ export default function MoreScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: colors.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 24,
@@ -117,9 +104,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   row: {
@@ -132,7 +117,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 14,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
@@ -146,10 +131,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: colors.text,
-  },
-  description: {
-    fontSize: 13,
-    color: colors.secondary,
   },
   pressed: {
     backgroundColor: colors.background,

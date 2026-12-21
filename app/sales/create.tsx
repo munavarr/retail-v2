@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -16,7 +17,7 @@ import { sellingUnits, type SellingUnit } from '../../src/features/sales/sales.c
 import { getCustomers } from '../../src/features/customers/customers.repository';
 import type { Customer } from '../../src/features/customers/customers.types';
 
-const C = { text: '#0F172A', muted: '#64748B', border: '#E2E8F0', surface: '#F8FAFC', primary: '#2563EB', soft: '#EFF6FF', error: '#DC2626', white: '#FFFFFF' };
+const C = { text: '#0F172A', muted: '#64748B', border: '#E2E8F0', surface: '#F8FAFC', primary: '#15803D', soft: '#F0FDF4', error: '#DC2626', white: '#FFFFFF' };
 
 const productKey = (product: Product) => String(product.id);
 const cartKey = (item: SaleCartItem) => `${item.productId}:${item.sellingUnitId}`;
@@ -173,7 +174,7 @@ export default function CreateSaleScreen() {
       const unit = units.find(u => u.id === item?.sellingUnitId) ?? units.find(u => !cartItems.current.some(i => i.productId === id && i.sellingUnitId === u.id)) ?? units[0];
       setEditing(edit); setEditingItem(item ?? null); setSellingUnit(unit); setQuantity(edit ? String(item?.quantity ?? 1) : '1');
       setItemError(''); setSelected(product); setSheetVisible(true);
-    } catch { Alert.alert('Unable to load product', 'Please try again.'); }
+    } catch { Alert.alert('Unable to load product', 'Try again.'); }
     finally { itemBusy.current = false; setOpeningId(null); }
   }, [db]);
   const selectedUnits = useMemo(() => selected ? sellingUnits(selected) : [], [selected]);
@@ -191,12 +192,12 @@ export default function CreateSaleScreen() {
       const result = editing && editingItem ? cart.updateProduct(latest, unit, amount, editingItem) : cart.addProduct(latest, unit, amount);
       if (result) { setItemError(result); return; }
       setSheetVisible(false);
-    } catch { setItemError('Unable to add item. Please try again.'); }
+    } catch { setItemError('Unable to add item. Try again.'); }
     finally { itemBusy.current = false; setSaving(false); }
   }
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: 'New Sale' }} />
+      <Stack.Screen options={{ title: 'New sale' }} />
       <FlatList data={cart.state.items} keyExtractor={cartKey} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
         ListHeaderComponent={<View style={s.section}>
           <Text style={s.label}>Customer (optional)</Text>
@@ -222,11 +223,11 @@ export default function CreateSaleScreen() {
           <View style={s.search}><Search size={19} color={C.muted}/><TextInput style={s.searchInput} accessibilityLabel="Search products" placeholder="Search products or barcode" placeholderTextColor={C.muted} value={query} onChangeText={setQuery} /></View>
           <Text style={s.heading}>Products</Text>
           <ProductCarousel products={products} items={cart.state.items} loading={loading} openingId={openingId} onOpen={openItem} onEndReached={loadMore}/>
-          {error ? <Pressable accessibilityRole="button" onPress={() => void refresh()}><Text style={s.link}>Unable to load products. Retry</Text></Pressable> : !loading && products.length === 0 ? <Text style={s.muted}>No available products found.</Text> : null}
-          <View style={s.between}><Text style={s.heading}>Sale Items</Text><Text style={s.muted}>{cart.state.items.length} items</Text></View>
+          {error ? <Pressable accessibilityRole="button" onPress={() => void refresh()}><Text style={s.link}>Unable to load products. Try again.</Text></Pressable> : !loading && products.length === 0 ? <Text style={s.muted}>No products available</Text> : null}
+          <View style={s.between}><Text style={s.heading}>Sale items</Text><Text style={s.muted}>{cart.state.items.length} {cart.state.items.length === 1 ? 'item' : 'items'}</Text></View>
         </View>}
         renderItem={renderCartItem} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7}
-        ListEmptyComponent={<Text style={s.empty}>Add products to start a sale.</Text>}/>
+        ListEmptyComponent={<Text style={s.empty}>Add a product to start the sale.</Text>}/>
       <View style={s.footer}><View style={s.grow}><Text style={s.muted}>Subtotal</Text><Text style={s.total}>{formatCurrency(cart.totalPaise)}</Text></View><Pressable accessibilityRole="button" disabled={!cart.state.items.length} accessibilityState={{disabled: !cart.state.items.length}} onPress={() => router.push('/sales/checkout')} style={({pressed}) => [s.primary, !cart.state.items.length && s.disabled, pressed && s.pressed]}><Text style={s.primaryText}>Checkout</Text></Pressable></View>
       <Modal visible={sheetVisible} transparent animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => { if (!saving) setSheetVisible(false); }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}><SafeAreaView edges={['bottom']} style={s.sheet} accessibilityViewIsModal>
@@ -253,10 +254,10 @@ export default function CreateSaleScreen() {
               <TextInput accessibilityLabel="Search customers" style={s.searchInput} placeholder="Search name, phone, email or GSTIN" placeholderTextColor={C.muted} value={customerSearch} onChangeText={setCustomerSearch} autoCapitalize="none" autoCorrect={false} />
             </View>
             <Pressable accessibilityRole="button" onPress={() => { cart.clearCustomer(); setCustomerSheetVisible(false); }} style={s.walkInRow}>
-              <Text style={s.name}>Walk-in customer</Text><Text style={s.muted}>No customer association</Text>
+              <Text style={s.name}>Walk-in customer</Text>
             </Pressable>
-            {customerLoading && customers.length === 0 ? <ActivityIndicator color={C.primary} /> : customerError && customers.length === 0 ? <Pressable accessibilityRole="button" onPress={() => void loadCustomers(0)}><Text style={s.link}>Unable to load customers. Retry</Text></Pressable> : !customerLoading && customers.length === 0 ? <Text style={s.empty}>{customerQuery ? 'No matching customers.' : 'No active customers yet.'}</Text> : <FlatList data={customers} keyExtractor={item => String(item.id)} keyboardShouldPersistTaps="handled" onEndReached={() => { if (customerSearch.trim() === customerQuery && customerMore && !customerLoading) void loadCustomers(customerPage.current + 1); }} onEndReachedThreshold={0.35} renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`Select customer ${item.name}`} onPress={() => { cart.selectCustomer(item.id, item.name); setCustomerSheetVisible(false); }} style={({ pressed }) => [s.customerRow, pressed && s.pressed]}><View style={s.customerIcon}><UserRound size={19} color={C.primary} /></View><View style={s.grow}><Text style={s.name}>{item.name}</Text>{item.phone ? <Text style={s.muted}>{item.phone}</Text> : null}</View></Pressable>} ItemSeparatorComponent={() => <View style={s.separator} />} ListFooterComponent={customerLoading ? <ActivityIndicator color={C.primary} /> : undefined} />}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/customers/create')} style={s.addCustomer}><Plus size={17} color={C.primary} /><Text style={s.link}>Add Customer</Text></Pressable>
+            {customerLoading && customers.length === 0 ? <ActivityIndicator color={C.primary} /> : customerError && customers.length === 0 ? <Pressable accessibilityRole="button" onPress={() => void loadCustomers(0)}><Text style={s.link}>Unable to load customers. Try again.</Text></Pressable> : !customerLoading && customers.length === 0 ? <Text style={s.empty}>{customerQuery ? 'No matching customers' : 'No active customers'}</Text> : <FlatList data={customers} keyExtractor={item => String(item.id)} keyboardShouldPersistTaps="handled" onEndReached={() => { if (customerSearch.trim() === customerQuery && customerMore && !customerLoading) void loadCustomers(customerPage.current + 1); }} onEndReachedThreshold={0.35} renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`Select customer ${item.name}`} onPress={() => { cart.selectCustomer(item.id, item.name); setCustomerSheetVisible(false); }} style={({ pressed }) => [s.customerRow, pressed && s.pressed]}><View style={s.customerIcon}><UserRound size={19} color={C.primary} /></View><View style={s.grow}><Text style={s.name}>{item.name}</Text>{item.phone ? <Text style={s.muted}>{item.phone}</Text> : null}</View></Pressable>} ItemSeparatorComponent={() => <View style={s.separator} />} ListFooterComponent={customerLoading ? <ActivityIndicator color={C.primary} /> : undefined} />}
+            <Pressable accessibilityRole="button" onPress={() => router.push('/customers/create')} style={s.addCustomer}><Plus size={17} color={C.primary} /><Text style={s.link}>Add customer</Text></Pressable>
           </SafeAreaView>
         </KeyboardAvoidingView>
       </Modal>
@@ -264,7 +265,7 @@ export default function CreateSaleScreen() {
   );
 }
 const s = StyleSheet.create({
-  screen:{flex:1,backgroundColor:C.white},content:{padding:16,gap:12},section:{gap:12},label:{fontSize:13,fontWeight:'600',color:C.text},input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,color:C.text,fontSize:15},search:{flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderWidth:1,borderColor:C.border,borderRadius:9,backgroundColor:C.surface},searchInput:{flex:1,minHeight:48,color:C.text,fontSize:14},heading:{fontSize:17,fontWeight:'700',color:C.text},cards:{gap:10,paddingVertical:2},card:{width:160,borderWidth:1,borderColor:C.border,borderRadius:12,padding:12,gap:8,justifyContent:'space-between'},name:{fontSize:14,fontWeight:'600',color:C.text},muted:{fontSize:12,color:C.muted},add:{minHeight:44,backgroundColor:C.soft,borderRadius:8,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},link:{color:C.primary,fontWeight:'600',fontSize:13},danger:{color:C.error,fontSize:13},disabled:{opacity:0.45},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8},item:{flexDirection:'row',gap:12,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},grow:{flex:1,gap:5},actions:{flexDirection:'row',gap:16},action:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},empty:{color:C.muted,textAlign:'center',paddingVertical:32},footer:{flexDirection:'row',alignItems:'center',gap:16,padding:16,borderTopWidth:1,borderColor:C.border},total:{fontSize:23,fontWeight:'700',color:C.text},primary:{minHeight:48,backgroundColor:C.primary,borderRadius:9,paddingHorizontal:24,alignItems:'center',justifyContent:'center'},primaryText:{color:C.white,fontWeight:'600',fontSize:15},overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.35)'},sheet:{backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},
-  pressed:{opacity:0.68},customerPicker:{minHeight:56,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10},clearCustomer:{minWidth:40,minHeight:40,alignItems:'center',justifyContent:'center'},customerSheet:{maxHeight:'82%',backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},sheetHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},customerRow:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},customerIcon:{width:36,height:36,borderRadius:9,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},separator:{height:StyleSheet.hairlineWidth,backgroundColor:C.border},walkInRow:{padding:12,borderWidth:1,borderColor:C.border,borderRadius:8,gap:3},addCustomer:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.border},
-  selected:{backgroundColor:C.soft,borderRadius:8},
+  screen:{flex:1,backgroundColor:appColors.background},content:{padding:16,gap:12},section:{gap:12},label:{fontSize:13,fontWeight:'600',color:C.text},input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,color:C.text,fontSize:15},search:{flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderWidth:1,borderColor:C.border,borderRadius:9,backgroundColor:C.surface},searchInput:{flex:1,minHeight:48,color:C.text,fontSize:14},heading:{fontSize:17,fontWeight:'700',color:C.text},cards:{gap:10,paddingVertical:2},card:{width:160,borderWidth:1,borderColor:C.border,borderRadius:12,padding:12,gap:8,justifyContent:'space-between'},name:{fontSize:14,fontWeight:'600',color:C.text},muted:{fontSize:12,color:C.muted},add:{minHeight:44,backgroundColor:C.soft,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},link:{color:C.primary,fontWeight:'600',fontSize:13},danger:{color:C.error,fontSize:13},disabled:{opacity:0.45},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8},item:{flexDirection:'row',gap:12,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},grow:{flex:1,gap:5},actions:{flexDirection:'row',gap:16},action:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},empty:{color:C.muted,textAlign:'center',paddingVertical:32},footer:{flexDirection:'row',alignItems:'center',gap:16,padding:16,borderTopWidth:1,borderColor:C.border},total:{fontSize:23,fontWeight:'700',color:C.text},primary:{minHeight:48,backgroundColor:C.primary,borderRadius:16,paddingHorizontal:24,alignItems:'center',justifyContent:'center'},primaryText:{color:C.white,fontWeight:'600',fontSize:15},overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.35)'},sheet:{backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},
+  pressed:{opacity:0.68},customerPicker:{minHeight:56,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10},clearCustomer:{minWidth:40,minHeight:40,alignItems:'center',justifyContent:'center'},customerSheet:{maxHeight:'82%',backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},sheetHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},customerRow:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},customerIcon:{width:36,height:36,borderRadius:9,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},separator:{height:StyleSheet.hairlineWidth,backgroundColor:C.border},walkInRow:{padding:12,borderWidth:1,borderColor:C.border,borderRadius:16,gap:3},addCustomer:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.border},
+  selected:{backgroundColor:C.soft,borderRadius:16},
 });

@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
 
 export const colors = {
-  background: '#F8FAFC',
+  background: '#FAFAFA',
   surface: '#FFFFFF',
-  primary: '#2563EB',
-  primaryLight: '#EFF6FF',
+  primary: '#15803D',
+  primaryLight: '#F0FDF4',
   text: '#0F172A',
   secondary: '#64748B',
   border: '#E2E8F0',
@@ -74,20 +74,26 @@ export const styles = StyleSheet.create({
   },
 
   card: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 20,
     gap: 8,
   },
 
   metricLabel: {
+    textAlign: 'center',
+    maxWidth: '100%',
     fontSize: 13,
     color: colors.secondary,
   },
 
   metricValue: {
+    textAlign: 'center',
+    maxWidth: '100%',
     fontSize: 20,
     fontWeight: '700',
     color: colors.text,
@@ -111,7 +117,6 @@ export const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 14,
-    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -124,9 +129,7 @@ export const styles = StyleSheet.create({
 
   panel: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
   },
 
@@ -202,7 +205,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 16,
     minHeight: 44,
     justifyContent: 'center',
   },
@@ -224,19 +227,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 44,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 22,
     backgroundColor: colors.surface,
   },
 
   filterActive: {
     backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
   },
 
   filterText: {
     fontSize: 12,
+    fontWeight: '500',
     color: colors.secondary,
   },
 

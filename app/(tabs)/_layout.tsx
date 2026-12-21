@@ -1,19 +1,56 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { Tabs } from 'expo-router';
-import {
-  House,
-  Receipt,
-  Package,
-  ChartColumn,
-  Menu,
-} from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ColorValue } from 'react-native';
+import { House, ReceiptText, Package, ChartNoAxesColumn, Ellipsis } from 'lucide-react-native';
+
+const tabIcons = {
+  home: House,
+  sales: ReceiptText,
+  products: Package,
+  reports: ChartNoAxesColumn,
+  more: Ellipsis,
+} as const;
+
+function TabIcon({ name, color, size }: {
+  name: keyof typeof tabIcons;
+  color: ColorValue;
+  size: number;
+}) {
+  const Icon = tabIcons[name];
+  return <Icon color={color} size={size} strokeWidth={1.7} accessible={false} />;
+}
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#64748B',
+        animation: 'none',
+        tabBarActiveTintColor: '#15803D',
+        tabBarInactiveTintColor: '#000000',
+        tabBarStyle: {
+          borderTopWidth: 0,
+          elevation: 0,
+          shadowOpacity: 0,
+          backgroundColor: appColors.background,
+          height: 78 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 16,
+        },
+        tabBarItemStyle: {
+          borderRadius: 16,
+          marginHorizontal: 4,
+          marginBottom: 4,
+        },
+        tabBarActiveBackgroundColor: 'transparent',
+        tabBarLabelStyle: {
+          color: '#000000',
+          fontSize: 12,
+          fontWeight: '600',
+        },
       }}
     >
       <Tabs.Screen
@@ -27,7 +64,7 @@ export default function TabsLayout() {
         name="dashboard"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <TabIcon name="home" color={color} size={size + 9} />,
         }}
       />
 
@@ -36,7 +73,7 @@ export default function TabsLayout() {
         options={{
           title: 'Sales',
           tabBarIcon: ({ color, size }) => (
-            <Receipt color={color} size={size} />
+            <TabIcon name="sales" color={color} size={size + 9} />
           ),
         }}
       />
@@ -46,7 +83,7 @@ export default function TabsLayout() {
         options={{
           title: 'Products',
           tabBarIcon: ({ color, size }) => (
-            <Package color={color} size={size} />
+            <TabIcon name="products" color={color} size={size + 9} />
           ),
         }}
       />
@@ -56,7 +93,7 @@ export default function TabsLayout() {
         options={{
           title: 'Reports',
           tabBarIcon: ({ color, size }) => (
-            <ChartColumn color={color} size={size} />
+            <TabIcon name="reports" color={color} size={size + 9} />
           ),
         }}
       />
@@ -65,7 +102,7 @@ export default function TabsLayout() {
         name="more"
         options={{
           title: 'More',
-          tabBarIcon: ({ color, size }) => <Menu color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <TabIcon name="more" color={color} size={size + 9} />,
         }}
       />
     </Tabs>

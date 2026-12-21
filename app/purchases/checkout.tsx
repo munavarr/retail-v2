@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -20,12 +21,12 @@ const methods: { value: PaymentMethod; label: string }[] = [
   { value: 'cash', label: 'Cash' },
   { value: 'upi', label: 'UPI' },
   { value: 'card', label: 'Card' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
+  { value: 'bank_transfer', label: 'Bank transfer' },
   { value: 'other', label: 'Other' },
 ];
 const statuses = [
-  { value: 'full', label: 'Fully Paid' },
-  { value: 'partial', label: 'Partially Paid' },
+  { value: 'full', label: 'Fully paid' },
+  { value: 'partial', label: 'Partially paid' },
   { value: 'unpaid', label: 'Unpaid' },
 ] as const;
 type Status = (typeof statuses)[number]['value'];
@@ -118,12 +119,8 @@ export default function PurchaseCheckout() {
       });
       cart.reset();
       router.replace(`/purchases/${result.id}`);
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'Unable to complete purchase. Please retry.',
-      );
+    } catch {
+      setError('Unable to complete purchase. Review the details and try again.');
     } finally {
       busy.current = false;
       setSaving(false);
@@ -136,7 +133,7 @@ export default function PurchaseCheckout() {
     >
       <Stack.Screen
         options={{
-          title: 'Purchase Checkout',
+          title: 'Purchase checkout',
           gestureEnabled: !saving,
           headerBackVisible: !saving,
         }}
@@ -262,19 +259,19 @@ export default function PurchaseCheckout() {
         onPress={() => void complete()}
       >
         <Text style={s.buttonText}>
-          {saving ? 'Completing…' : 'Complete Purchase'}
+          {saving ? 'Completing…' : 'Complete purchase'}
         </Text>
       </Pressable>
       {!cart.state.items.length && (
         <Pressable onPress={() => router.replace('/purchases/create')}>
-          <Text style={s.link}>New Purchase</Text>
+          <Text style={s.link}>New purchase</Text>
         </Pressable>
       )}
     </ScrollView>
   );
 }
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 14, backgroundColor: '#FFF', flexGrow: 1 },
+  page: { padding: 16, gap: 14, backgroundColor: appColors.background, flexGrow: 1 },
   heading: { fontSize: 20, fontWeight: '700', color: '#0F172A' },
   label: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
   muted: { fontSize: 13, color: '#64748B' },
@@ -293,9 +290,9 @@ const s = StyleSheet.create({
     padding: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    borderRadius: 8,
+    borderRadius: 16,
   },
-  selected: { backgroundColor: '#EFF6FF', borderColor: '#2563EB' },
+  selected: { backgroundColor: '#F0FDF4', borderColor: '#15803D' },
   input: {
     minHeight: 48,
     borderWidth: 1,
@@ -305,11 +302,11 @@ const s = StyleSheet.create({
     color: '#0F172A',
   },
   error: { color: '#DC2626' },
-  link: { color: '#2563EB', fontWeight: '600', paddingVertical: 8 },
+  link: { color: '#15803D', fontWeight: '600', paddingVertical: 8 },
   button: {
     minHeight: 50,
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
+    backgroundColor: '#15803D',
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },

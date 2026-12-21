@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../../src/features/dashboard/dashboard.styles';
 import {
   Stack,
   useFocusEffect,
@@ -436,11 +437,11 @@ export default function OutstandingSuppliersScreen() {
           {query ? 'No suppliers found' : 'All payments settled'}
         </Text>
 
-        <Text style={styles.emptyDescription}>
-          {query
-            ? 'Try searching with a different supplier name.'
-            : 'There are no outstanding supplier payments.'}
-        </Text>
+        {query ? (
+          <Text style={styles.emptyDescription}>
+            Try a different supplier name.
+          </Text>
+        ) : null}
       </View>
     );
   };
@@ -484,7 +485,7 @@ export default function OutstandingSuppliersScreen() {
         </Pressable>
 
         <Text accessibilityRole="header" style={styles.headerTitle}>
-          Supplier Payments
+            Supplier balances
         </Text>
       </View>
 
@@ -526,7 +527,7 @@ export default function OutstandingSuppliersScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            Outstanding suppliers
+            Suppliers with balances
           </Text>
 
           {searchPending && (
@@ -578,7 +579,7 @@ export default function OutstandingSuppliersScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   header: {
@@ -594,7 +595,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
   },
 
   headerTitle: {
@@ -844,7 +845,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',

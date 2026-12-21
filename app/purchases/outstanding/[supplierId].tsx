@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../../src/features/dashboard/dashboard.styles';
 import {
   Stack,
   useFocusEffect,
@@ -465,7 +466,7 @@ export default function SupplierOutstandingInvoicesScreen() {
             style={styles.headerTitle}
             numberOfLines={1}
           >
-            {currentData?.supplierName ?? 'Supplier payments'}
+            {currentData?.supplierName ?? 'Supplier balances'}
           </Text>
 
           <Text style={styles.headerSubtitle}>
@@ -541,9 +542,6 @@ export default function SupplierOutstandingInvoicesScreen() {
                   All payments settled
                 </Text>
 
-                <Text style={styles.emptyDescription}>
-                  This supplier has no outstanding invoices.
-                </Text>
               </View>
             )
           }
@@ -556,7 +554,7 @@ export default function SupplierOutstandingInvoicesScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: appColors.background,
   },
 
   header: {
@@ -572,7 +570,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
   },
 
   headerInfo: {
@@ -779,7 +777,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primary,
     marginTop: 2,
   },
@@ -834,7 +832,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',

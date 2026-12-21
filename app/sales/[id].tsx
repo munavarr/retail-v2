@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
@@ -93,7 +94,7 @@ export default function ReceiptScreen() {
   if (state.status === 'loading')
     return (
       <SafeAreaView style={s.center}>
-        <ActivityIndicator color="#2563EB" />
+        <ActivityIndicator color="#15803D" />
         <Text style={s.muted}>Loading receipt…</Text>
       </SafeAreaView>
     );
@@ -101,9 +102,8 @@ export default function ReceiptScreen() {
     return (
       <SafeAreaView style={s.center}>
         <Text style={s.heading}>Sale not found</Text>
-        <Text style={s.muted}>This sale could not be found.</Text>
         <Pressable accessibilityRole="button" onPress={goNew}>
-          <Text style={s.link}>New Sale</Text>
+          <Text style={s.link}>New sale</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -111,12 +111,11 @@ export default function ReceiptScreen() {
     return (
       <SafeAreaView style={s.center}>
         <Text style={s.heading}>Unable to load sale</Text>
-        <Text style={s.muted}>Please try again.</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => setRetry((value) => value + 1)}
         >
-          <Text style={s.link}>Retry</Text>
+          <Text style={s.link}>Try again</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -133,7 +132,7 @@ export default function ReceiptScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text accessibilityRole="header" style={s.heading}>
-          Sale Receipt
+          Sale receipt
         </Text>
         <Text style={s.muted}>Invoice: {sale.invoice_number}</Text>
         <Text style={s.muted}>{localTimestamp(sale.sale_date)}</Text>
@@ -222,7 +221,7 @@ export default function ReceiptScreen() {
           </Pressable>
         )}
         <Pressable accessibilityRole="button" onPress={goNew} style={s.button}>
-          <Text style={s.buttonText}>New Sale</Text>
+          <Text style={s.buttonText}>New sale</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -235,7 +234,7 @@ export default function ReceiptScreen() {
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#FFF' },
+  page: { flex: 1, backgroundColor: appColors.background },
   content: { padding: 16, paddingBottom: 32, gap: 14 },
   center: {
     flex: 1,
@@ -264,10 +263,10 @@ const s = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   grow: { flex: 1 },
-  link: { color: '#2563EB', fontWeight: '600', paddingVertical: 10 },
+  link: { color: '#15803D', fontWeight: '600', paddingVertical: 10 },
   paymentButton: {
     minHeight: 48,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -278,8 +277,8 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.7 },
   button: {
     minHeight: 48,
-    borderRadius: 8,
-    backgroundColor: '#2563EB',
+    borderRadius: 16,
+    backgroundColor: '#15803D',
     alignItems: 'center',
     justifyContent: 'center',
   },

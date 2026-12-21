@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -34,8 +35,8 @@ const C = {
   muted: '#64748B',
   border: '#E2E8F0',
   surface: '#F8FAFC',
-  primary: '#2563EB',
-  soft: '#EFF6FF',
+  primary: '#15803D',
+  soft: '#F0FDF4',
   danger: '#B91C1C',
   dangerSoft: '#FEF2F2',
 } as const;
@@ -236,11 +237,9 @@ export default function SalesScreen() {
         setPage(nextPage);
         setHasMore(result.hasMore);
         return true;
-      } catch (cause) {
+      } catch {
         if (token === request.current)
-          setError(
-            cause instanceof Error ? cause.message : 'Unable to load sales.',
-          );
+          setError('Unable to load sales.');
         return false;
       } finally {
         if (token === request.current) {
@@ -342,12 +341,12 @@ export default function SalesScreen() {
                 style={styles.primary}
               >
                 <Plus size={18} color={C.background} />
-                <Text style={styles.primaryText}>New Sale</Text>
+                <Text style={styles.primaryText}>New sale</Text>
               </Pressable>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Outstanding Payments"
+              accessibilityLabel="Customer balances"
               onPress={() => router.push('/sales/outstanding')}
               style={({ pressed }) => [
                 styles.outstandingButton,
@@ -356,7 +355,7 @@ export default function SalesScreen() {
             >
               <Wallet size={18} color={C.primary} />
               <Text style={styles.outstandingButtonText}>
-                Outstanding Payments
+                Customer balances
               </Text>
             </Pressable>
             <View style={styles.search}>
@@ -493,7 +492,7 @@ export default function SalesScreen() {
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+  container: { flex: 1, backgroundColor: appColors.background },
   content: { paddingHorizontal: 16, paddingBottom: 28 },
   headerContent: { gap: 14, paddingBottom: 8 },
   header: {
@@ -509,7 +508,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     paddingHorizontal: 14,
-    borderRadius: 8,
+    borderRadius: 16,
     backgroundColor: C.primary,
   },
   primaryText: { color: C.background, fontSize: 14, fontWeight: '600' },
@@ -519,9 +518,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 9,
+    borderRadius: 16,
     backgroundColor: C.surface,
   },
   outstandingButtonText: { color: C.primary, fontSize: 14, fontWeight: '600' },
@@ -531,9 +528,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 9,
     paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 9,
+    borderRadius: 16,
     backgroundColor: C.surface,
   },
   searchInput: { flex: 1, minHeight: 44, color: C.text, fontSize: 14 },
@@ -550,21 +545,18 @@ const styles = StyleSheet.create({
     color: C.text,
     fontSize: 12,
     paddingHorizontal: 11,
-    borderWidth: 1,
-    borderColor: C.border,
     borderRadius: 8,
     backgroundColor: C.surface,
   },
   filters: { gap: 8 },
   filter: {
-    minHeight: 38,
+    minHeight: 44,
     paddingHorizontal: 14,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 19,
+    borderRadius: 22,
+    backgroundColor: C.surface,
   },
-  selected: { borderColor: C.primary, backgroundColor: C.soft },
+  selected: { backgroundColor: C.soft },
   filterText: { color: C.muted, fontSize: 13 },
   selectedText: { color: C.primary, fontWeight: '600' },
   heading: {
@@ -606,7 +598,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: C.text, fontSize: 16, fontWeight: '600' },
   emptyDescription: { color: C.muted, fontSize: 13 },
   error: { color: C.danger, textAlign: 'center' },
-  retry: { padding: 10, borderRadius: 8, backgroundColor: C.dangerSoft },
+  retry: { padding: 10, borderRadius: 16, backgroundColor: C.dangerSoft },
   retryText: { color: C.danger, fontWeight: '600' },
   footer: { color: C.muted, textAlign: 'center', padding: 14 },
   pressed: { opacity: 0.68 },

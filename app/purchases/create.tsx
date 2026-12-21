@@ -1,3 +1,4 @@
+import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
@@ -39,8 +40,8 @@ const C = {
   muted: '#64748B',
   border: '#E2E8F0',
   surface: '#F8FAFC',
-  primary: '#2563EB',
-  soft: '#EFF6FF',
+  primary: '#15803D',
+  soft: '#F0FDF4',
   white: '#FFF',
   error: '#DC2626',
 };
@@ -85,7 +86,7 @@ function SelectedSupplier({
   return <Text style={s.name}>{name}</Text>;
 }
 const PurchaseProductCard = memo(function PurchaseProductCard({ product, onOpen }: { product: Product; onOpen: (product: Product) => void }) {
-  return <View style={s.card}><Text style={s.name}>{product.name}</Text><Text style={s.muted}>{product.stock_quantity} {product.unit_symbol} in stock</Text><Text style={s.muted}>Purchase: {formatCurrency(product.purchase_price)}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.name}`} style={({pressed}) => [s.add, pressed && {opacity: 0.68}]} onPress={() => onOpen(product)}><Plus size={16} color={C.primary}/><Text style={s.link}>Add</Text></Pressable></View>;
+  return <View style={s.card}><Text style={s.name}>{product.name}</Text><Text style={s.muted}>{product.stock_quantity} {product.unit_symbol} in stock</Text><Text style={s.muted}>Purchase price: {formatCurrency(product.purchase_price)}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.name}`} style={({pressed}) => [s.add, pressed && {opacity: 0.68}]} onPress={() => onOpen(product)}><Plus size={16} color={C.primary}/><Text style={s.link}>Add</Text></Pressable></View>;
 });
 export default function CreatePurchase() {
   const reducedMotion = useReducedMotion();
@@ -246,7 +247,7 @@ export default function CreatePurchase() {
       }
       openItem(product, item);
     } catch {
-      setEditError('Unable to load product. Please retry.');
+      setEditError('Unable to load product. Try again.');
     } finally {
       editBusy.current = false;
     }
@@ -294,7 +295,7 @@ export default function CreatePurchase() {
       : '—';
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: 'New Purchase' }} />
+      <Stack.Screen options={{ title: 'New purchase' }} />
       <FlatList
         data={cart.state.items}
         keyExtractor={(item) => `${item.productId}-${item.purchaseUnitId}`}
@@ -321,7 +322,7 @@ export default function CreatePurchase() {
                 </View>
                 {supplierError ? (
                   <Text style={s.danger}>
-                    Unable to load suppliers. Search again.
+                    Unable to load suppliers. Try again.
                   </Text>
                 ) : null}
                 {supplierQuery.trim()
@@ -409,12 +410,12 @@ export default function CreatePurchase() {
               <ActivityIndicator color={C.primary} />
             ) : error ? (
               <Pressable accessibilityRole="button" onPress={retry}>
-                <Text style={s.link}>Unable to load products. Retry</Text>
+                <Text style={s.link}>Unable to load products. Try again.</Text>
               </Pressable>
             ) : !products.length ? (
-              <Text style={s.muted}>No products found.</Text>
+              <Text style={s.muted}>No products found</Text>
             ) : null}
-            <Text style={s.heading}>Purchase Items</Text>
+            <Text style={s.heading}>Purchase items</Text>
             {editError ? (
               <Text accessibilityLiveRegion="polite" style={s.danger}>
                 {editError}
@@ -457,7 +458,7 @@ export default function CreatePurchase() {
           </View>
         )}
         ListEmptyComponent={
-          <Text style={s.empty}>Add products to start a purchase.</Text>
+          <Text style={s.empty}>Add a product to start the purchase.</Text>
         }
       />
       <View style={s.footer}>
@@ -471,7 +472,7 @@ export default function CreatePurchase() {
           style={[s.primary, !cart.state.items.length && s.disabled]}
           onPress={continueNext}
         >
-          <Text style={s.primaryText}>Continue to Payment</Text>
+          <Text style={s.primaryText}>Continue to payment</Text>
         </Pressable>
       </View>
       <Modal
@@ -556,7 +557,7 @@ export default function CreatePurchase() {
                 onPress={saveItem}
               >
                 <Text style={s.primaryText}>
-                  {editing ? 'Update Item' : 'Add Item'}
+                  {editing ? 'Update item' : 'Add item'}
                 </Text>
               </Pressable>
               <Pressable
@@ -574,7 +575,7 @@ export default function CreatePurchase() {
   );
 }
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.white },
+  screen: { flex: 1, backgroundColor: appColors.background },
   content: { padding: 16, gap: 12 },
   section: { gap: 12 },
   label: { fontSize: 13, fontWeight: '600', color: C.text },
@@ -613,7 +614,7 @@ const s = StyleSheet.create({
   add: {
     minHeight: 44,
     backgroundColor: C.soft,
-    borderRadius: 8,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -626,13 +627,13 @@ const s = StyleSheet.create({
     padding: 10,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 8,
+    borderRadius: 16,
   },
   selectedSupplier: {
     minHeight: 48,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 9,
+    borderRadius: 16,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -661,7 +662,7 @@ const s = StyleSheet.create({
   primary: {
     minHeight: 48,
     backgroundColor: C.primary,
-    borderRadius: 9,
+    borderRadius: 16,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -679,6 +680,6 @@ const s = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 20,
   },
-  unit: { padding: 10, borderRadius: 8 },
+  unit: { padding: 10, borderRadius: 16 },
   selected: { backgroundColor: C.soft },
 });

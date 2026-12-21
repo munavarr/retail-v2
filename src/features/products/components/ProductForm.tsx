@@ -193,7 +193,7 @@ export function ProductForm({
         updateField(field, result);
       }
     } catch {
-      Alert.alert('Unable to complete action', 'Please try again.');
+      Alert.alert('Unable to complete action', 'Try again.');
     } finally {
       actionPendingRef.current = false;
       setActionPending(false);
@@ -268,7 +268,7 @@ export function ProductForm({
 
       Alert.alert(
         'Check product details',
-        'Please correct the highlighted fields.',
+        'Correct the highlighted fields.',
       );
 
       return;
@@ -284,7 +284,7 @@ export function ProductForm({
 
       setValues(normalizedValues);
     } catch {
-      Alert.alert('Unable to save product', 'Please try again.');
+      Alert.alert('Unable to save product', 'Try again.');
     } finally {
       submittingRef.current = false;
       setSaving(false);
@@ -312,7 +312,7 @@ export function ProductForm({
         </Pressable>
 
         <Text style={[styles.screenTitle, { color: colors.text }]}>
-          {isEdit ? 'Edit Product' : 'Add Product'}
+          {isEdit ? 'Edit product' : 'Add product'}
         </Text>
 
         <Pressable
@@ -410,7 +410,6 @@ export function ProductForm({
               required
               value={values.name}
               onChangeText={(value) => updateField('name', value)}
-              placeholder="Enter product name"
               autoCapitalize="sentences"
               error={errors.name}
               editable={!busy}
@@ -448,7 +447,6 @@ export function ProductForm({
               label="Description"
               value={values.description}
               onChangeText={(value) => updateField('description', value)}
-              placeholder="Optional description"
               multiline
               editable={!busy}
             />
@@ -478,7 +476,6 @@ export function ProductForm({
               label="Barcode"
               value={values.barcode}
               onChangeText={(value) => updateField('barcode', value)}
-              placeholder="Enter barcode"
               autoCapitalize="none"
               autoCorrect={false}
               error={errors.barcode}
@@ -508,7 +505,6 @@ export function ProductForm({
               label="HSN code"
               value={values.hsnCode}
               onChangeText={(value) => updateField('hsnCode', value)}
-              placeholder="Enter HSN code"
               keyboardType="number-pad"
               editable={!busy}
             />
@@ -721,9 +717,6 @@ export function ProductForm({
                   Track inventory
                 </Text>
 
-                <Text style={[styles.helperText, { color: colors.secondary }]}>
-                  Monitor stock levels for this product
-                </Text>
               </View>
 
               <Switch
@@ -802,9 +795,6 @@ export function ProductForm({
                   Active product
                 </Text>
 
-                <Text style={[styles.helperText, { color: colors.secondary }]}>
-                  Available for new transactions
-                </Text>
               </View>
 
               <Switch
@@ -854,7 +844,7 @@ export function ProductForm({
               <ActivityIndicator color={colors.primaryText} />
             ) : (
               <Text style={[styles.saveText, { color: colors.primaryText }]}>
-                {isEdit ? 'Save Changes' : 'Save Product'}
+                {isEdit ? 'Save changes' : 'Save product'}
               </Text>
             )}
           </Pressable>
@@ -918,7 +908,7 @@ const styles = StyleSheet.create({
     height: 84,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -972,7 +962,7 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     minHeight: 50,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
