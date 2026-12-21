@@ -314,7 +314,7 @@ export default function CustomerDetailsScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={goBack}
-            style={styles.secondaryButton}
+            style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.editText}>
               Back to customers
@@ -335,7 +335,7 @@ export default function CustomerDetailsScreen() {
             onPress={() =>
               setRetryCount((current) => current + 1)
             }
-            style={styles.secondaryButton}
+            style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.editText}>Try again</Text>
           </Pressable>

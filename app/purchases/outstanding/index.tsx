@@ -518,7 +518,7 @@ export default function OutstandingSuppliersScreen() {
               accessibilityLabel="Clear search"
               onPress={clearSearch}
               hitSlop={8}
-              style={styles.clearButton}
+              style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.68 }]}
             >
               <X size={17} color={colors.secondary} />
             </Pressable>

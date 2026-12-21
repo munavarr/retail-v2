@@ -201,7 +201,7 @@ export default function CreateSupplierScreen() {
             accessibilityState={{ disabled: saving }}
             disabled={saving}
             onPress={goBack}
-            style={styles.backButton}
+            style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.68 }]}
           >
             <ArrowLeft size={22} color={colors.text} />
           </Pressable>

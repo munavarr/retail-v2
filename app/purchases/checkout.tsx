@@ -175,7 +175,7 @@ export default function PurchaseCheckout() {
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityState={{ selected: status === x.value }}
-                style={[s.option, status === x.value && s.selected]}
+                style={({ pressed }) => [[s.option, status === x.value && s.selected], pressed && { opacity: 0.68 }]}
                 onPress={() => {
                   setStatus(x.value);
                   setError('');
@@ -214,7 +214,7 @@ export default function PurchaseCheckout() {
                     disabled={saving}
                     accessibilityRole="button"
                     accessibilityState={{ selected: method === x.value }}
-                    style={[s.option, method === x.value && s.selected]}
+                    style={({ pressed }) => [[s.option, method === x.value && s.selected], pressed && { opacity: 0.68 }]}
                     onPress={() => setMethod(x.value)}
                   >
                     <Text style={s.label}>{x.label}</Text>
@@ -242,7 +242,7 @@ export default function PurchaseCheckout() {
           <Text style={s.error}>
             Select a supplier for an outstanding balance.
           </Text>
-          <Pressable disabled={saving} onPress={() => router.back()}>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} disabled={saving} onPress={() => router.back()}>
             <Text style={s.link}>Select supplier</Text>
           </Pressable>
         </>
@@ -255,7 +255,7 @@ export default function PurchaseCheckout() {
       <Pressable
         accessibilityRole="button"
         disabled={!valid || saving}
-        style={[s.button, (!valid || saving) && s.disabled]}
+        style={({ pressed }) => [[s.button, (!valid || saving) && s.disabled], pressed && { opacity: 0.68 }]}
         onPress={() => void complete()}
       >
         <Text style={s.buttonText}>
@@ -263,7 +263,7 @@ export default function PurchaseCheckout() {
         </Text>
       </Pressable>
       {!cart.state.items.length && (
-        <Pressable onPress={() => router.replace('/purchases/create')}>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} onPress={() => router.replace('/purchases/create')}>
           <Text style={s.link}>New purchase</Text>
         </Pressable>
       )}

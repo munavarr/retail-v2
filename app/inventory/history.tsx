@@ -176,7 +176,7 @@ export default function StockHistoryScreen() {
     <SafeAreaView style={s.page}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={s.header}>
-        <Pressable
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
           accessibilityRole="button"
           accessibilityLabel="Go back"
           onPress={() => router.back()}
@@ -251,7 +251,7 @@ export default function StockHistoryScreen() {
           ) : error ? (
             <View style={s.empty}>
               <Text style={s.error}>{error}</Text>
-              <Pressable onPress={() => void load(true)}>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} onPress={() => void load(true)}>
                 <Text style={s.retry}>Try again</Text>
               </Pressable>
             </View>
@@ -263,7 +263,7 @@ export default function StockHistoryScreen() {
           error && items.length > 0 ? (
             <View style={s.footerError}>
               <Text style={s.error}>{error}</Text>
-              <Pressable onPress={() => void load(false)}>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} onPress={() => void load(false)}>
                 <Text style={s.retry}>Try again</Text>
               </Pressable>
             </View>

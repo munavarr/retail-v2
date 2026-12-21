@@ -1,5 +1,6 @@
 import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
 import { Tabs } from 'expo-router';
+import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ColorValue } from 'react-native';
 import { House, ReceiptText, Package, ChartNoAxesColumn, Ellipsis } from 'lucide-react-native';
@@ -22,13 +23,15 @@ function TabIcon({ name, color, size }: {
 }
 
 export default function TabsLayout() {
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        animation: 'none',
+        animation: reducedMotion ? 'none' : 'fade',
+        transitionSpec: { animation: 'timing', config: { duration: reducedMotion ? 0 : 120 } },
         tabBarActiveTintColor: '#15803D',
         tabBarInactiveTintColor: '#000000',
         tabBarStyle: {

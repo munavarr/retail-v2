@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useRouter } from 'expo-router';
 
 import {
   ActivityIndicator,
@@ -73,7 +74,23 @@ function openFeature(feature: string) {
   Alert.alert(feature, 'Coming soon.');
 }
 
+function openQuickAction(
+  action: string,
+  router: ReturnType<typeof useRouter>,
+) {
+  const routes = {
+    'New sale': '/sales/create',
+    'New purchase': '/purchases/create',
+    'New expense': '/expenses/create',
+    'New product': '/products/create',
+  } as const;
+
+  const route = routes[action as keyof typeof routes];
+  if (route) router.push(route);
+}
+
 export default function DashboardScreen() {
+  const router = useRouter();
   const {
     data,
     period,
@@ -109,7 +126,7 @@ export default function DashboardScreen() {
           </View>
 
           <Pressable
-            style={styles.iconButton}
+            style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.68 }]}
             accessibilityRole="button"
             accessibilityLabel="Notifications"
             onPress={() => openFeature('Notifications')}
@@ -170,7 +187,7 @@ export default function DashboardScreen() {
             </Text>
 
             <Pressable
-              style={styles.button}
+              style={({ pressed }) => [styles.button, pressed && { opacity: 0.68 }]}
               accessibilityRole="button"
               onPress={retry}
             >
@@ -238,7 +255,7 @@ export default function DashboardScreen() {
                       key={action.label}
                       accessibilityRole="button"
                       accessibilityLabel={action.label}
-                      onPress={() => openFeature(action.label)}
+                      onPress={() => openQuickAction(action.label, router)}
                       style={({ pressed }) => [
                         styles.action,
                         pressed && styles.pressed,
@@ -264,7 +281,7 @@ export default function DashboardScreen() {
             <DashboardSection title="Outstanding balances">
               <View style={styles.panel}>
                 <Pressable
-                  style={styles.row}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.68 }]}
                   accessibilityRole="button"
                   onPress={() => openFeature('Receivables')}
                 >
@@ -280,7 +297,7 @@ export default function DashboardScreen() {
                 <View style={styles.divider} />
 
                 <Pressable
-                  style={styles.row}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.68 }]}
                   accessibilityRole="button"
                   onPress={() => openFeature('Payables')}
                 >
@@ -300,7 +317,7 @@ export default function DashboardScreen() {
             <DashboardSection title="Needs attention">
               <View style={styles.panel}>
                 <Pressable
-                  style={styles.row}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.68 }]}
                   accessibilityRole="button"
                   onPress={() => openFeature('Low-stock products')}
                 >
@@ -318,7 +335,7 @@ export default function DashboardScreen() {
                 <View style={styles.divider} />
 
                 <Pressable
-                  style={styles.row}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.68 }]}
                   accessibilityRole="button"
                   onPress={() => openFeature('Out-of-stock products')}
                 >
@@ -359,7 +376,7 @@ export default function DashboardScreen() {
                       {index > 0 && <View style={styles.divider} />}
 
                       <Pressable
-                        style={styles.row}
+                        style={({ pressed }) => [styles.row, pressed && { opacity: 0.68 }]}
                         accessibilityRole="button"
                         onPress={() => openFeature(transaction.reference)}
                       >

@@ -13,6 +13,7 @@ import {
 } from '../../src/features/products/products.repository';
 import type { Category, Product, Unit } from '../../src/features/products/products.types';
 import type { ProductFormValues, SelectOption } from '../../src/features/products/product-form.types';
+import { calculateMarkup } from '../../src/features/products/product-form.utils';
 import { toPaise } from '../../src/utils/currency';
 
 const toOptions = (items: (Category | Unit)[]): SelectOption[] => items.map((item) => ({
@@ -27,8 +28,8 @@ function initialValues(product: Product): ProductFormValues {
     primaryUnitId: String(product.unit_id), secondaryUnitId: product.secondary_unit_id ? String(product.secondary_unit_id) : '',
     conversionRate: product.conversion_rate != null ? String(product.conversion_rate) : '',
     purchasePrice: (product.purchase_price / 100).toFixed(2), sellingPrice: (product.selling_price / 100).toFixed(2),
-    secondarySellingPrice: product.secondary_selling_price != null ? (product.secondary_selling_price / 100).toFixed(2) : '',
-    mrp: '', wholesalePrice: '', discount: '', trackInventory: Boolean(product.track_inventory), openingStock: '0',
+    markup: calculateMarkup(String(product.purchase_price / 100), String(product.selling_price / 100))?.toFixed(2) ?? '',
+    discount: '', trackInventory: Boolean(product.track_inventory), openingStock: '0',
     minimumStock: product.track_inventory ? String(product.reorder_level) : '', maximumStock: '', stockLocation: '',
     taxPreference: 'none', taxRate: '', taxInclusive: false, supplierId: '', supplierProductCode: '',
     trackBatch: false, trackExpiry: false, trackSerial: false, variantsEnabled: false, variantAttribute: '', variantValues: '',
@@ -60,7 +61,6 @@ export default function EditProductScreen() {
       unitId: Number(values.primaryUnitId), purchasePrice: toPaise(values.purchasePrice), sellingPrice: toPaise(values.sellingPrice),
       secondaryUnitId: values.secondaryUnitId ? Number(values.secondaryUnitId) : null,
       conversionRate: values.secondaryUnitId ? Number(values.conversionRate) : null,
-      secondarySellingPrice: values.secondaryUnitId && values.secondarySellingPrice !== '' ? toPaise(values.secondarySellingPrice) : null,
       trackInventory: values.trackInventory, reorderLevel: values.trackInventory && values.minimumStock ? Number(values.minimumStock) : 0,
     });
     router.replace(`/products/${productId}`);

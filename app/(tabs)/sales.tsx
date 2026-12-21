@@ -331,14 +331,11 @@ export default function SalesScreen() {
         ListHeaderComponent={
           <View style={styles.headerContent}>
             <View style={styles.header}>
-              <Text accessibilityRole="header" style={styles.title}>
-                Sales
-              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="New sale"
                 onPress={() => router.push('/sales/create')}
-                style={styles.primary}
+                style={({ pressed }) => [styles.primary, pressed && { opacity: 0.68 }]}
               >
                 <Plus size={18} color={C.background} />
                 <Text style={styles.primaryText}>New sale</Text>
@@ -373,7 +370,7 @@ export default function SalesScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Clear search"
                   onPress={() => setSearch('')}
-                  style={styles.clear}
+                  style={({ pressed }) => [styles.clear, pressed && { opacity: 0.68 }]}
                 >
                   <X size={17} color={C.muted} />
                 </Pressable>
@@ -410,10 +407,10 @@ export default function SalesScreen() {
                     selected: paymentMethod === item.value,
                   }}
                   onPress={() => setPaymentMethod(item.value)}
-                  style={[
+                  style={({ pressed }) => [[
                     styles.filter,
                     paymentMethod === item.value && styles.selected,
-                  ]}
+                  ], pressed && { opacity: 0.68 }]}
                 >
                   <Text
                     style={[
@@ -439,10 +436,10 @@ export default function SalesScreen() {
                     selected: paymentStatus === item.value,
                   }}
                   onPress={() => setPaymentStatus(item.value)}
-                  style={[
+                  style={({ pressed }) => [[
                     styles.filter,
                     paymentStatus === item.value && styles.selected,
-                  ]}
+                  ], pressed && { opacity: 0.68 }]}
                 >
                   <Text
                     style={[
@@ -461,7 +458,7 @@ export default function SalesScreen() {
           loadingMore ? (
             <Text style={styles.footer}>Loading more…</Text>
           ) : error && sales.length > 0 ? (
-            <Pressable onPress={reload} style={styles.retry}>
+            <Pressable onPress={reload} style={({ pressed }) => [styles.retry, pressed && { opacity: 0.68 }]}>
               <Text style={styles.error}>{error}</Text>
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
@@ -473,7 +470,7 @@ export default function SalesScreen() {
           ) : error ? (
             <View style={styles.state}>
               <Text style={styles.error}>{error}</Text>
-              <Pressable onPress={reload}>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} onPress={reload}>
                 <Text style={styles.retryText}>Try again</Text>
               </Pressable>
             </View>
@@ -498,8 +495,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 8,
+    justifyContent: 'flex-end',
   },
   title: { color: C.text, fontSize: 26, fontWeight: '700' },
   primary: {

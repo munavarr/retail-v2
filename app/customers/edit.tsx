@@ -271,7 +271,7 @@ export default function EditCustomerScreen() {
             accessibilityState={{ disabled: saving }}
             disabled={saving}
             onPress={goBack}
-            style={styles.backButton}
+            style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.68 }]}
           >
             <ArrowLeft size={22} color={colors.text} />
           </Pressable>
@@ -301,7 +301,7 @@ export default function EditCustomerScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void loadCustomer()}
-                style={styles.retry}
+                style={({ pressed }) => [styles.retry, pressed && { opacity: 0.68 }]}
               >
                 <Text style={styles.retryText}>Try again</Text>
               </Pressable>

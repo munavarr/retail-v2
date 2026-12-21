@@ -1,4 +1,3 @@
-import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { useDeferredValue, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, ChevronDown, Plus, X } from 'lucide-react-native';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 
 import type { SelectOption } from '../product-form.types';
 
@@ -21,6 +21,7 @@ interface FormSelectProps {
   options: SelectOption[];
   onChange: (value: string) => void;
   placeholder?: string;
+  emptyOptionLabel?: string;
   required?: boolean;
   disabled?: boolean;
   error?: string;
@@ -33,6 +34,7 @@ export function FormSelect({
   options,
   onChange,
   placeholder = 'Select',
+  emptyOptionLabel = 'Clear selection',
   required = false,
   disabled = false,
   error,
@@ -117,7 +119,7 @@ export function FormSelect({
 
       <Modal
         visible={visible}
-        animationType={reducedMotion ? "none" : "slide"}
+        animationType={reducedMotion ? 'none' : 'slide'}
         onRequestClose={close}
         presentationStyle="pageSheet"
       >
@@ -133,7 +135,7 @@ export function FormSelect({
               onPress={close}
               accessibilityRole="button"
               accessibilityLabel="Close selector"
-              style={styles.iconButton}
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
               <X size={22} color={colors.text} />
             </Pressable>
@@ -159,9 +161,9 @@ export function FormSelect({
             <Pressable
               onPress={() => select('')}
               accessibilityRole="button"
-              style={styles.option}
+              style={({ pressed }) => [styles.option, pressed && styles.pressed]}
             >
-              <Text style={{ color: colors.secondary }}>Clear selection</Text>
+              <Text style={{ color: colors.secondary }}>{emptyOptionLabel}</Text>
             </Pressable>
           )}
 
@@ -172,7 +174,7 @@ export function FormSelect({
                 onCreate();
               }}
               accessibilityRole="button"
-              style={styles.option}
+              style={({ pressed }) => [styles.option, pressed && styles.pressed]}
             >
               <Plus size={18} color={colors.text} />
 
@@ -193,8 +195,9 @@ export function FormSelect({
                 accessibilityState={{
                   selected: item.value === value,
                 }}
-                style={[
+                style={({ pressed }) => [
                   styles.option,
+                  pressed && styles.pressed,
                   {
                     borderBottomColor: colors.border,
                     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -223,6 +226,7 @@ export function FormSelect({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.68 },
   container: {
     flex: 1,
     gap: 6,

@@ -11,12 +11,6 @@ export default function MoreScreen() {
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>
-          More
-        </Text>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

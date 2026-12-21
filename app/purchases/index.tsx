@@ -182,7 +182,7 @@ export default function PurchasesScreen() {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.header}>
-        <Pressable
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
           accessibilityLabel="Go back"
           accessibilityRole="button"
           onPress={() => router.back()}
@@ -196,7 +196,7 @@ export default function PurchasesScreen() {
           accessibilityRole="button"
           accessibilityLabel="New purchase"
           onPress={() => router.push('/purchases/create')}
-          style={styles.newButton}
+          style={({ pressed }) => [styles.newButton, pressed && { opacity: 0.68 }]}
         >
           <Plus size={18} color={colors.surface} />
           <Text style={styles.newText}>New purchase</Text>
@@ -252,7 +252,7 @@ export default function PurchasesScreen() {
             ]}
           />
           {(fromDate || toDate) && (
-            <Pressable
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
               accessibilityLabel="Clear dates"
               onPress={() => {
                 setFromDate('');
@@ -286,7 +286,7 @@ export default function PurchasesScreen() {
                 {error || 'No purchases found.'}
               </Text>
               {error && (
-                <Pressable
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
                   onPress={() => void load(failedRequest === 'refresh', true)}
                 >
                   <Text style={styles.retry}>Try again</Text>
@@ -302,7 +302,7 @@ export default function PurchasesScreen() {
               {!loadingMoreState && error && (
                 <>
                   <Text style={styles.stateText}>{error}</Text>
-                  <Pressable
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
                     onPress={() => void load(failedRequest === 'refresh', true)}
                   >
                     <Text style={styles.retry}>Try again</Text>
@@ -318,7 +318,7 @@ export default function PurchasesScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push(`/purchases/${item.id}`)}
-              style={styles.card}
+              style={({ pressed }) => [styles.card, pressed && { opacity: 0.68 }]}
             >
               <View style={styles.cardTop}>
                 <Text style={styles.number}>{item.purchaseNumber}</Text>

@@ -497,7 +497,7 @@ export default function RecordCustomerPaymentScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void loadSale()}
-              style={styles.retryButton}
+              style={({ pressed }) => [styles.retryButton, pressed && { opacity: 0.68 }]}
             >
               <Text style={styles.retryText}>
                 Try again
@@ -572,7 +572,7 @@ export default function RecordCustomerPaymentScreen() {
                       accessibilityLabel="Pay full outstanding amount"
                       disabled={saving}
                       onPress={handlePayFull}
-                      style={styles.fullAmountButton}
+                      style={({ pressed }) => [styles.fullAmountButton, pressed && { opacity: 0.68 }]}
                     >
                       <Text style={styles.fullAmountText}>
                         Pay full amount
@@ -734,7 +734,7 @@ export default function RecordCustomerPaymentScreen() {
                       accessibilityRole="button"
                       disabled={saving}
                       onPress={() => void loadSale(true)}
-                      style={styles.refreshBalanceButton}
+                      style={({ pressed }) => [styles.refreshBalanceButton, pressed && { opacity: 0.68 }]}
                     >
                       <Text style={styles.retryText}>
                         Refresh balance

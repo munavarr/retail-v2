@@ -7,7 +7,8 @@ export default function AuthLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: reducedMotion ? 'none' : 'default',
+        animation: reducedMotion ? 'none' : 'fade',
+        animationDuration: 120,
       }}
     />
   );

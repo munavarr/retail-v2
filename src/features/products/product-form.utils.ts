@@ -22,9 +22,7 @@ export function createProductFormValues(primaryUnitId = ''): ProductFormValues {
 
     purchasePrice: '',
     sellingPrice: '',
-    secondarySellingPrice: '',
-    mrp: '',
-    wholesalePrice: '',
+    markup: '',
     discount: '',
     trackInventory: true,
     openingStock: '0',
@@ -71,6 +69,7 @@ export function validateProductForm(
     label: string,
     required = false,
     decimalPlaces?: number,
+    allowNegative = false,
   ) {
     const value = String(values[field] ?? '').trim();
 
@@ -82,7 +81,9 @@ export function validateProductForm(
       return;
     }
 
-    if (!/^\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value))) {
+    const pattern = allowNegative ? /^-?\d+(?:\.\d+)?$/ : /^\d+(?:\.\d+)?$/;
+
+    if (!pattern.test(value) || !Number.isFinite(Number(value))) {
       errors[field] = `Enter a valid ${label.toLowerCase()}.`;
       return;
     }
@@ -97,9 +98,7 @@ export function validateProductForm(
 
   validateNumber('purchasePrice', 'Purchase price', false, 2);
   validateNumber('sellingPrice', 'Selling price', true, 2);
-  validateNumber('secondarySellingPrice', 'Secondary selling price', false, 2);
-  validateNumber('mrp', 'MRP', false, 2);
-  validateNumber('wholesalePrice', 'Wholesale price', false, 2);
+  validateNumber('markup', 'Markup', false, 2, true);
 
   if (values.secondaryUnitId) {
     if (values.secondaryUnitId === values.primaryUnitId) {
@@ -135,7 +134,7 @@ export function validateProductForm(
   return errors;
 }
 
-export function calculateGrossMargin(
+export function calculateMarkup(
   purchasePrice: string,
   sellingPrice: string,
 ): number | null {
@@ -149,11 +148,45 @@ export function calculateGrossMargin(
   if (
     !Number.isFinite(cost) ||
     !Number.isFinite(price) ||
-    cost < 0 ||
-    price <= 0
+    cost <= 0 ||
+    price < 0
   ) {
     return null;
   }
 
-  return ((price - cost) / price) * 100;
+  return ((price - cost) / cost) * 100;
+}
+
+export function calculateProfit(
+  purchasePrice: string,
+  sellingPrice: string,
+): number | null {
+  if (!purchasePrice.trim() || !sellingPrice.trim()) return null;
+
+  const cost = Number(purchasePrice);
+  const price = Number(sellingPrice);
+
+  if (!Number.isFinite(cost) || !Number.isFinite(price)) return null;
+
+  return price - cost;
+}
+
+export function calculateSellingPrice(
+  purchasePrice: string,
+  markup: string,
+): number | null {
+  if (!purchasePrice.trim() || !markup.trim()) return null;
+
+  const cost = Number(purchasePrice);
+  const percentage = Number(markup);
+
+  if (!Number.isFinite(cost) || !Number.isFinite(percentage) || cost < 0) {
+    return null;
+  }
+
+  return cost * (1 + percentage / 100);
+}
+
+export function formatCalculatedValue(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? '' : value.toFixed(2);
 }

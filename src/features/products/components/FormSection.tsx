@@ -45,7 +45,7 @@ export function FormSection({
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityLabel={title}
-        style={styles.header}
+        style={({ pressed }) => [styles.header, pressed && styles.pressed]}
       >
         {icon}
 
@@ -77,6 +77,7 @@ export function FormSection({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.68 },
   container: {
     borderBottomWidth: StyleSheet.hairlineWidth,
   },

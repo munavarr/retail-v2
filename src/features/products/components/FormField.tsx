@@ -6,6 +6,7 @@ import {
   View,
   useColorScheme,
   type TextInputProps,
+  type ViewProps,
 } from 'react-native';
 
 interface FormFieldProps extends TextInputProps {
@@ -13,6 +14,7 @@ interface FormFieldProps extends TextInputProps {
   required?: boolean;
   error?: string;
   trailing?: ReactNode;
+  containerOnLayout?: ViewProps['onLayout'];
 }
 
 export function FormField({
@@ -20,6 +22,7 @@ export function FormField({
   required,
   error,
   trailing,
+  containerOnLayout,
   style,
   editable = true,
   ...props
@@ -36,7 +39,7 @@ export function FormField({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={containerOnLayout}>
       <Text style={[styles.label, { color: colors.text }]}>
         {label}
         {required && <Text style={{ color: colors.error }}> *</Text>}

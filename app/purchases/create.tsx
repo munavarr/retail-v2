@@ -1,5 +1,4 @@
 import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
-import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -34,6 +33,7 @@ import {
 import type { Product } from '../../src/features/products/products.types';
 import type { Supplier } from '../../src/features/suppliers/suppliers.types';
 import { formatCurrency } from '../../src/utils/currency';
+import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 
 const C = {
   text: '#0F172A',
@@ -330,7 +330,7 @@ export default function CreatePurchase() {
                       <Pressable
                         key={supplier.id}
                         accessibilityRole="button"
-                        style={s.supplier}
+                        style={({ pressed }) => [s.supplier, pressed && { opacity: 0.68 }]}
                         onPress={() => {
                           cart.setField('supplierId', supplier.id);
                           setSupplierQuery('');
@@ -348,7 +348,7 @@ export default function CreatePurchase() {
                   db={db}
                   id={cart.state.supplierId}
                 />
-                <Pressable
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
                   accessibilityRole="button"
                   accessibilityLabel="Clear supplier"
                   onPress={() => cart.setField('supplierId', null)}
@@ -409,7 +409,7 @@ export default function CreatePurchase() {
             {loading ? (
               <ActivityIndicator color={C.primary} />
             ) : error ? (
-              <Pressable accessibilityRole="button" onPress={retry}>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} accessibilityRole="button" onPress={retry}>
                 <Text style={s.link}>Unable to load products. Try again.</Text>
               </Pressable>
             ) : !products.length ? (
@@ -438,7 +438,7 @@ export default function CreatePurchase() {
               <View style={s.actions}>
                 <Pressable
                   accessibilityRole="button"
-                  style={s.action}
+                  style={({ pressed }) => [s.action, pressed && { opacity: 0.68 }]}
                   onPress={() => void editItem(item)}
                 >
                   <Pencil size={15} color={C.primary} />
@@ -446,7 +446,7 @@ export default function CreatePurchase() {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  style={s.action}
+                  style={({ pressed }) => [s.action, pressed && { opacity: 0.68 }]}
                   onPress={() => cart.removeItem(item)}
                 >
                   <Trash2 size={15} color={C.error} />
@@ -469,7 +469,7 @@ export default function CreatePurchase() {
         <Pressable
           accessibilityRole="button"
           disabled={!cart.state.items.length}
-          style={[s.primary, !cart.state.items.length && s.disabled]}
+          style={({ pressed }) => [[s.primary, !cart.state.items.length && s.disabled], pressed && { opacity: 0.68 }]}
           onPress={continueNext}
         >
           <Text style={s.primaryText}>Continue to payment</Text>
@@ -478,14 +478,16 @@ export default function CreatePurchase() {
       <Modal
         visible={sheetVisible}
         transparent
-        animationType={reducedMotion ? "none" : "slide"}
+        animationType={reducedMotion ? 'none' : 'slide'}
         onRequestClose={() => setSheetVisible(false)}
       >
-        <KeyboardAvoidingView
-          style={s.overlay}
+        <View style={s.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSheetVisible(false)} accessibilityRole="button" accessibilityLabel="Close purchase item sheet" />
+          <KeyboardAvoidingView
+          style={s.sheetHost}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <SafeAreaView style={s.sheet} edges={['bottom']}>
+          <SafeAreaView style={s.sheet} edges={['bottom']} onTouchEnd={event => event.stopPropagation()}>
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={s.section}
@@ -497,7 +499,7 @@ export default function CreatePurchase() {
                     key={u.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected: unit?.id === u.id }}
-                    style={[s.unit, unit?.id === u.id && s.selected]}
+                    style={({ pressed }) => [[s.unit, unit?.id === u.id && s.selected], pressed && { opacity: 0.68 }]}
                     onPress={() => {
                       if (unit?.id !== u.id) {
                         setUnit(u);
@@ -539,7 +541,7 @@ export default function CreatePurchase() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: update }}
-                style={s.action}
+                style={({ pressed }) => [s.action, pressed && { opacity: 0.68 }]}
                 onPress={() => setUpdate((v) => !v)}
               >
                 <Text style={s.link}>
@@ -553,7 +555,7 @@ export default function CreatePurchase() {
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                style={s.primary}
+                style={({ pressed }) => [s.primary, pressed && { opacity: 0.68 }]}
                 onPress={saveItem}
               >
                 <Text style={s.primaryText}>
@@ -562,14 +564,15 @@ export default function CreatePurchase() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                style={s.action}
+                style={({ pressed }) => [s.action, pressed && { opacity: 0.68 }]}
                 onPress={() => setSheetVisible(false)}
               >
                 <Text style={s.link}>Cancel</Text>
               </Pressable>
             </ScrollView>
           </SafeAreaView>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -671,8 +674,9 @@ const s = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,.35)',
+    backgroundColor: 'transparent',
   },
+  sheetHost: { justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '90%',
     backgroundColor: C.white,

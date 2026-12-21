@@ -1,19 +1,31 @@
 import { colors as appColors } from '../src/features/dashboard/dashboard.styles';
 import { Stack } from 'expo-router';
+import { useReducedMotion } from '../src/hooks/useReducedMotion';
 import { SQLiteProvider } from 'expo-sqlite';
 
 import { DATABASE_NAME, migrateDatabase } from '../src/database';
 
 export default function RootLayout() {
+  const reducedMotion = useReducedMotion();
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
       <Stack
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: appColors.background },
-          animation: 'none',
+          animation: reducedMotion ? 'none' : 'fade',
+          animationDuration: 120,
         }}
-      />
+      >
+        <Stack.Screen
+          name="products/create"
+          options={{ animationDuration: reducedMotion ? 0 : 180 }}
+        />
+        <Stack.Screen
+          name="products/add"
+          options={{ animationDuration: reducedMotion ? 0 : 180 }}
+        />
+      </Stack>
     </SQLiteProvider>
   );
 }

@@ -3,8 +3,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
+import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import type { SaleCartItem } from '../../src/features/sales/sales.types';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, Plus, Pencil, Trash2, UserRound, X, ChevronDown } from 'lucide-react-native';
@@ -54,16 +54,16 @@ const ProductCarousel = memo(function ProductCarousel({ products, items, loading
 const CartRow = memo(function CartRow({item, onOpen, onRemove}: {
   item: SaleCartItem; onOpen: (id: number, edit: boolean, item?: SaleCartItem) => void; onRemove: (item: SaleCartItem) => void;
 }) {
-  return <View style={s.item}><View style={s.grow}><Text style={s.name}>{item.productName}</Text><Text style={s.muted}>{item.quantity} {item.unit} × {formatCurrency(item.sellingPricePaise)} · {item.primaryQuantity} primary units</Text><View style={s.actions}><Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.productName}`} onPress={() => onOpen(item.productId, true, item)} style={({pressed}) => [s.action, pressed && s.pressed]}><Pencil size={15} color={C.primary}/><Text style={s.link}>Edit</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.productName}`} onPress={() => Alert.alert('Remove item?', item.productName, [{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>onRemove(item)}])} style={({pressed}) => [s.action, pressed && s.pressed]}><Trash2 size={15} color={C.error}/><Text style={s.danger}>Remove</Text></Pressable></View></View><Text style={s.name}>{formatCurrency(item.lineTotalPaise)}</Text></View>;
+  return <View style={s.item}><View style={s.grow}><Text style={s.name}>{item.productName}</Text><Text style={s.muted}>{item.quantity} {item.unit} × {formatCurrency(item.sellingPricePaise)} · {item.primaryQuantity} primary units</Text><View style={s.actions}><Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.productName}`} onPress={() => onOpen(item.productId, true, item)} style={({pressed}) => [s.action, pressed && s.pressed]}><Pencil size={15} color={C.primary}/></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.productName}`} onPress={() => Alert.alert('Remove item?', item.productName, [{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>onRemove(item)}])} style={({pressed}) => [s.action, pressed && s.pressed]}><Trash2 size={15} color={C.error}/></Pressable></View></View><Text style={s.name}>{formatCurrency(item.lineTotalPaise)}</Text></View>;
 });
 
 export default function CreateSaleScreen() {
+  const reducedMotion = useReducedMotion();
   const db = useSQLiteContext();
   const router = useRouter();
   const cart = useSaleCart();
   const cartItems = useRef(cart.state.items);
   useLayoutEffect(() => { cartItems.current = cart.state.items; }, [cart.state.items]);
-  const reducedMotion = useReducedMotion();
   const [openingId, setOpeningId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -215,7 +215,7 @@ export default function CreateSaleScreen() {
               {!cart.state.customerId && <Text style={s.muted}>Tap to select a customer</Text>}
             </View>
             {cart.state.customerId ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear customer" onPress={cart.clearCustomer} style={s.clearCustomer}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear customer" onPress={cart.clearCustomer} style={({ pressed }) => [s.clearCustomer, pressed && { opacity: 0.68 }]}>
                 <X size={18} color={C.muted} />
               </Pressable>
             ) : <ChevronDown size={19} color={C.muted} />}
@@ -223,29 +223,35 @@ export default function CreateSaleScreen() {
           <View style={s.search}><Search size={19} color={C.muted}/><TextInput style={s.searchInput} accessibilityLabel="Search products" placeholder="Search products or barcode" placeholderTextColor={C.muted} value={query} onChangeText={setQuery} /></View>
           <Text style={s.heading}>Products</Text>
           <ProductCarousel products={products} items={cart.state.items} loading={loading} openingId={openingId} onOpen={openItem} onEndReached={loadMore}/>
-          {error ? <Pressable accessibilityRole="button" onPress={() => void refresh()}><Text style={s.link}>Unable to load products. Try again.</Text></Pressable> : !loading && products.length === 0 ? <Text style={s.muted}>No products available</Text> : null}
+          {error ? <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} accessibilityRole="button" onPress={() => void refresh()}><Text style={s.link}>Unable to load products. Try again.</Text></Pressable> : !loading && products.length === 0 ? <Text style={s.muted}>No products available</Text> : null}
           <View style={s.between}><Text style={s.heading}>Sale items</Text><Text style={s.muted}>{cart.state.items.length} {cart.state.items.length === 1 ? 'item' : 'items'}</Text></View>
         </View>}
         renderItem={renderCartItem} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7}
         ListEmptyComponent={<Text style={s.empty}>Add a product to start the sale.</Text>}/>
       <View style={s.footer}><View style={s.grow}><Text style={s.muted}>Subtotal</Text><Text style={s.total}>{formatCurrency(cart.totalPaise)}</Text></View><Pressable accessibilityRole="button" disabled={!cart.state.items.length} accessibilityState={{disabled: !cart.state.items.length}} onPress={() => router.push('/sales/checkout')} style={({pressed}) => [s.primary, !cart.state.items.length && s.disabled, pressed && s.pressed]}><Text style={s.primaryText}>Checkout</Text></Pressable></View>
-      <Modal visible={sheetVisible} transparent animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => { if (!saving) setSheetVisible(false); }}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}><SafeAreaView edges={['bottom']} style={s.sheet} accessibilityViewIsModal>
+      <Modal visible={sheetVisible} transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={() => { if (!saving) setSheetVisible(false); }}>
+        <View style={s.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => { if (!saving) setSheetVisible(false); }} accessibilityRole="button" accessibilityLabel="Close product item sheet" />
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetHost}>
+          <SafeAreaView edges={['bottom']} style={s.sheet} accessibilityViewIsModal onTouchEnd={event => event.stopPropagation()}>
           <Text style={s.heading}>{selected?.name}</Text><Text style={s.muted}>{selected?.track_inventory ? `${selected.stock_quantity} ${selected.unit_symbol} available` : 'Not tracked'}</Text>
-          {selected && selectedUnits.length > 1 && <View style={s.actions}>{selectedUnits.map(u => { const unavailable = !editing && cart.state.items.some(i => i.productId === selected.id && i.sellingUnitId === u.id); return <Pressable key={u.id} disabled={unavailable} onPress={() => setSellingUnit(u)} style={[s.action, sellingUnit?.id === u.id && s.selected, unavailable && s.disabled]}><Text style={s.link}>{u.label} · {formatCurrency(u.pricePaise)}{unavailable ? ' · Added' : ''}</Text></Pressable>; })}</View>}
+          {selected && selectedUnits.length > 1 && <View style={s.actions}>{selectedUnits.map(u => { const unavailable = !editing && cart.state.items.some(i => i.productId === selected.id && i.sellingUnitId === u.id); return <Pressable key={u.id} disabled={unavailable} onPress={() => setSellingUnit(u)} style={({ pressed }) => [[s.action, sellingUnit?.id === u.id && s.selected, unavailable && s.disabled], pressed && { opacity: 0.68 }]}><Text style={s.link}>{u.label} · {formatCurrency(u.pricePaise)}{unavailable ? ' · Added' : ''}</Text></Pressable>; })}</View>}
           <Text style={s.label}>Quantity ({selected?.unit_symbol})</Text><TextInput accessibilityLabel="Quantity" style={s.input} keyboardType="decimal-pad" value={quantity} onChangeText={v => { setQuantity(v); setItemError(''); }} editable={!saving}/>
           <Text style={s.muted}>{valid && selected && sellingUnit ? `${formatCurrency(Math.round(amount * sellingUnit.pricePaise))} · ${Number((amount * sellingUnit.conversionRate).toFixed(6))} ${selected.unit_symbol} required` : 'Enter a valid quantity.'}</Text>
           {!!itemError && <Text accessibilityLiveRegion="polite" style={s.danger}>{itemError}</Text>}
           <Pressable accessibilityRole="button" disabled={!valid || saving} accessibilityState={{disabled: !valid || saving}} style={({pressed}) => [s.primary, (!valid || saving) && s.disabled, pressed && s.pressed]} onPress={() => void saveItem()}><Text style={s.primaryText}>{editing ? 'Update item' : 'Add to sale'}</Text></Pressable>
-          <Pressable accessibilityRole="button" disabled={saving} onPress={() => setSheetVisible(false)} style={s.action}><Text style={s.link}>Cancel</Text></Pressable>
-        </SafeAreaView></KeyboardAvoidingView>
+          <Pressable accessibilityRole="button" disabled={saving} onPress={() => setSheetVisible(false)} style={({ pressed }) => [s.action, pressed && { opacity: 0.68 }]}><Text style={s.link}>Cancel</Text></Pressable>
+          </SafeAreaView></KeyboardAvoidingView>
+        </View>
       </Modal>
       <Modal visible={customerSheetVisible} transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={() => setCustomerSheetVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}>
-          <SafeAreaView edges={['bottom']} style={s.customerSheet} accessibilityViewIsModal>
+        <View style={s.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCustomerSheetVisible(false)} accessibilityRole="button" accessibilityLabel="Close customer selection" />
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetHost}>
+          <SafeAreaView edges={['bottom']} style={s.customerSheet} accessibilityViewIsModal onTouchEnd={event => event.stopPropagation()}>
             <View style={s.sheetHeader}>
               <Text style={s.heading}>Select customer</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close customer selection" onPress={() => setCustomerSheetVisible(false)} style={s.clearCustomer}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close customer selection" onPress={() => setCustomerSheetVisible(false)} style={({ pressed }) => [s.clearCustomer, pressed && { opacity: 0.68 }]}>
                 <X size={20} color={C.muted} />
               </Pressable>
             </View>
@@ -253,19 +259,21 @@ export default function CreateSaleScreen() {
               <Search size={19} color={C.muted} />
               <TextInput accessibilityLabel="Search customers" style={s.searchInput} placeholder="Search name, phone, email or GSTIN" placeholderTextColor={C.muted} value={customerSearch} onChangeText={setCustomerSearch} autoCapitalize="none" autoCorrect={false} />
             </View>
-            <Pressable accessibilityRole="button" onPress={() => { cart.clearCustomer(); setCustomerSheetVisible(false); }} style={s.walkInRow}>
+            <Pressable accessibilityRole="button" onPress={() => { cart.clearCustomer(); setCustomerSheetVisible(false); }} style={({ pressed }) => [s.walkInRow, pressed && { opacity: 0.68 }]}>
               <Text style={s.name}>Walk-in customer</Text>
             </Pressable>
-            {customerLoading && customers.length === 0 ? <ActivityIndicator color={C.primary} /> : customerError && customers.length === 0 ? <Pressable accessibilityRole="button" onPress={() => void loadCustomers(0)}><Text style={s.link}>Unable to load customers. Try again.</Text></Pressable> : !customerLoading && customers.length === 0 ? <Text style={s.empty}>{customerQuery ? 'No matching customers' : 'No active customers'}</Text> : <FlatList data={customers} keyExtractor={item => String(item.id)} keyboardShouldPersistTaps="handled" onEndReached={() => { if (customerSearch.trim() === customerQuery && customerMore && !customerLoading) void loadCustomers(customerPage.current + 1); }} onEndReachedThreshold={0.35} renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`Select customer ${item.name}`} onPress={() => { cart.selectCustomer(item.id, item.name); setCustomerSheetVisible(false); }} style={({ pressed }) => [s.customerRow, pressed && s.pressed]}><View style={s.customerIcon}><UserRound size={19} color={C.primary} /></View><View style={s.grow}><Text style={s.name}>{item.name}</Text>{item.phone ? <Text style={s.muted}>{item.phone}</Text> : null}</View></Pressable>} ItemSeparatorComponent={() => <View style={s.separator} />} ListFooterComponent={customerLoading ? <ActivityIndicator color={C.primary} /> : undefined} />}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/customers/create')} style={s.addCustomer}><Plus size={17} color={C.primary} /><Text style={s.link}>Add customer</Text></Pressable>
+            {customerLoading && customers.length === 0 ? <ActivityIndicator color={C.primary} /> : customerError && customers.length === 0 ? <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} accessibilityRole="button" onPress={() => void loadCustomers(0)}><Text style={s.link}>Unable to load customers. Try again.</Text></Pressable> : !customerLoading && customers.length === 0 ? <Text style={s.empty}>{customerQuery ? 'No matching customers' : 'No active customers'}</Text> : <FlatList data={customers} keyExtractor={item => String(item.id)} keyboardShouldPersistTaps="handled" onEndReached={() => { if (customerSearch.trim() === customerQuery && customerMore && !customerLoading) void loadCustomers(customerPage.current + 1); }} onEndReachedThreshold={0.35} renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`Select customer ${item.name}`} onPress={() => { cart.selectCustomer(item.id, item.name); setCustomerSheetVisible(false); }} style={({ pressed }) => [s.customerRow, pressed && s.pressed]}><View style={s.customerIcon}><UserRound size={19} color={C.primary} /></View><View style={s.grow}><Text style={s.name}>{item.name}</Text>{item.phone ? <Text style={s.muted}>{item.phone}</Text> : null}</View></Pressable>} ItemSeparatorComponent={() => <View style={s.separator} />} ListFooterComponent={customerLoading ? <ActivityIndicator color={C.primary} /> : undefined} />}
+            <Pressable accessibilityRole="button" onPress={() => router.push('/customers/create')} style={({ pressed }) => [s.addCustomer, pressed && { opacity: 0.68 }]}><Plus size={17} color={C.primary} /><Text style={s.link}>Add customer</Text></Pressable>
           </SafeAreaView>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
 }
 const s = StyleSheet.create({
-  screen:{flex:1,backgroundColor:appColors.background},content:{padding:16,gap:12},section:{gap:12},label:{fontSize:13,fontWeight:'600',color:C.text},input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,color:C.text,fontSize:15},search:{flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderWidth:1,borderColor:C.border,borderRadius:9,backgroundColor:C.surface},searchInput:{flex:1,minHeight:48,color:C.text,fontSize:14},heading:{fontSize:17,fontWeight:'700',color:C.text},cards:{gap:10,paddingVertical:2},card:{width:160,borderWidth:1,borderColor:C.border,borderRadius:12,padding:12,gap:8,justifyContent:'space-between'},name:{fontSize:14,fontWeight:'600',color:C.text},muted:{fontSize:12,color:C.muted},add:{minHeight:44,backgroundColor:C.soft,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},link:{color:C.primary,fontWeight:'600',fontSize:13},danger:{color:C.error,fontSize:13},disabled:{opacity:0.45},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8},item:{flexDirection:'row',gap:12,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},grow:{flex:1,gap:5},actions:{flexDirection:'row',gap:16},action:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},empty:{color:C.muted,textAlign:'center',paddingVertical:32},footer:{flexDirection:'row',alignItems:'center',gap:16,padding:16,borderTopWidth:1,borderColor:C.border},total:{fontSize:23,fontWeight:'700',color:C.text},primary:{minHeight:48,backgroundColor:C.primary,borderRadius:16,paddingHorizontal:24,alignItems:'center',justifyContent:'center'},primaryText:{color:C.white,fontWeight:'600',fontSize:15},overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.35)'},sheet:{backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},
+  screen:{flex:1,backgroundColor:appColors.background},content:{padding:16,gap:12},section:{gap:12},label:{fontSize:13,fontWeight:'600',color:C.text},input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:9,paddingHorizontal:12,color:C.text,fontSize:15},search:{flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderWidth:1,borderColor:C.border,borderRadius:9,backgroundColor:C.surface},searchInput:{flex:1,minHeight:48,color:C.text,fontSize:14},heading:{fontSize:17,fontWeight:'700',color:C.text},cards:{gap:10,paddingVertical:2},card:{width:160,borderWidth:1,borderColor:C.border,borderRadius:12,padding:12,gap:8,justifyContent:'space-between'},name:{fontSize:14,fontWeight:'600',color:C.text},muted:{fontSize:12,color:C.muted},add:{minHeight:44,backgroundColor:C.soft,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},link:{color:C.primary,fontWeight:'600',fontSize:13},danger:{color:C.error,fontSize:13},disabled:{opacity:0.45},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8},item:{flexDirection:'row',gap:12,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.border},grow:{flex:1,gap:5},actions:{flexDirection:'row',gap:16},action:{minWidth:44,minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},empty:{color:C.muted,textAlign:'center',paddingVertical:32},footer:{flexDirection:'row',alignItems:'center',gap:16,padding:16,borderTopWidth:1,borderColor:C.border},total:{fontSize:23,fontWeight:'700',color:C.text},primary:{minHeight:48,backgroundColor:C.primary,borderRadius:16,paddingHorizontal:24,alignItems:'center',justifyContent:'center'},primaryText:{color:C.white,fontWeight:'600',fontSize:15},overlay:{flex:1,justifyContent:'flex-end',backgroundColor:'transparent'},sheet:{backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},
   pressed:{opacity:0.68},customerPicker:{minHeight:56,borderWidth:1,borderColor:C.border,borderRadius:16,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:10},clearCustomer:{minWidth:40,minHeight:40,alignItems:'center',justifyContent:'center'},customerSheet:{maxHeight:'82%',backgroundColor:C.white,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,gap:12},sheetHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},customerRow:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},customerIcon:{width:36,height:36,borderRadius:9,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},separator:{height:StyleSheet.hairlineWidth,backgroundColor:C.border},walkInRow:{padding:12,borderWidth:1,borderColor:C.border,borderRadius:16,gap:3},addCustomer:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderTopWidth:StyleSheet.hairlineWidth,borderColor:C.border},
+  sheetHost:{justifyContent:'flex-end'},
   selected:{backgroundColor:C.soft,borderRadius:16},
 });

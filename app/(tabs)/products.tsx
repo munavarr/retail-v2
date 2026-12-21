@@ -525,7 +525,7 @@ export default function ProductsScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={retryList}
-            style={styles.secondaryButton}
+            style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.secondaryButtonText}>Try again</Text>
           </Pressable>
@@ -562,7 +562,7 @@ export default function ProductsScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={openAddProduct}
-            style={styles.primaryButton}
+            style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.primaryButtonText}>Add product</Text>
           </Pressable>
@@ -594,7 +594,7 @@ export default function ProductsScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={retryList}
-            style={styles.secondaryButton}
+            style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.secondaryButtonText}>Try again</Text>
           </Pressable>
@@ -609,10 +609,6 @@ export default function ProductsScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.controls}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Products
-          </Text>
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add product"
@@ -680,7 +676,7 @@ export default function ProductsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Try loading product counts again"
               onPress={retrySummary}
-              style={styles.textButton}
+              style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.68 }]}
             >
               <Text style={styles.secondaryButtonText}>Try again</Text>
             </Pressable>
@@ -713,7 +709,7 @@ export default function ProductsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Clear search"
               onPress={() => handleSearchChange('')}
-              style={styles.clearButton}
+              style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.68 }]}
             >
               <View
                 accessible={false}
@@ -766,7 +762,7 @@ export default function ProductsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Try refreshing products again"
             onPress={retryList}
-            style={styles.textButton}
+            style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.secondaryButtonText}>Try again</Text>
           </Pressable>
@@ -815,7 +811,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     flexWrap: 'wrap',
     gap: 12,
   },

@@ -474,7 +474,7 @@ export default function RecordSupplierPaymentScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void loadPurchase()}
-              style={styles.retryButton}
+              style={({ pressed }) => [styles.retryButton, pressed && { opacity: 0.68 }]}
             >
               <Text style={styles.retryText}>
                 Try again
@@ -549,7 +549,7 @@ export default function RecordSupplierPaymentScreen() {
                       accessibilityLabel="Pay full outstanding amount"
                       disabled={saving}
                       onPress={handlePayFull}
-                      style={styles.fullAmountButton}
+                      style={({ pressed }) => [styles.fullAmountButton, pressed && { opacity: 0.68 }]}
                     >
                       <Text style={styles.fullAmountText}>
                         Pay full amount
@@ -711,7 +711,7 @@ export default function RecordSupplierPaymentScreen() {
                       accessibilityRole="button"
                       disabled={saving}
                       onPress={() => void loadPurchase()}
-                      style={styles.refreshBalanceButton}
+                      style={({ pressed }) => [styles.refreshBalanceButton, pressed && { opacity: 0.68 }]}
                     >
                       <Text style={styles.retryText}>
                         Refresh balance

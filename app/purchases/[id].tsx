@@ -448,7 +448,7 @@ export default function PurchaseDetailsScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={handleRefresh}
-              style={styles.retryButton}
+              style={({ pressed }) => [styles.retryButton, pressed && { opacity: 0.68 }]}
             >
               <Text style={styles.retryText}>
                 Try again
@@ -482,7 +482,7 @@ export default function PurchaseDetailsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={handleRefresh}
-                  style={styles.retryButton}
+                  style={({ pressed }) => [styles.retryButton, pressed && { opacity: 0.68 }]}
                 >
                   <Text style={styles.retryText}>
                     Try again

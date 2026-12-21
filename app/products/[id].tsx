@@ -41,7 +41,7 @@ type State =
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detail}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { textAlign: 'left' }]}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
     </View>
   );
@@ -93,6 +93,14 @@ export default function ProductDetailsScreen() {
         : product.stock_quantity <= product.reorder_level
           ? colors.warning
           : colors.success;
+  const stockStatus =
+    !product || !product.track_inventory
+      ? 'Not tracked'
+      : product.stock_quantity === 0
+        ? 'Out of stock'
+        : product.stock_quantity <= product.reorder_level
+          ? 'Low stock'
+          : 'In stock';
   return (
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -100,7 +108,7 @@ export default function ProductDetailsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          style={styles.action}
+          style={({ pressed }) => [styles.action, pressed && { opacity: 0.68 }]}
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace('/products')
           }
@@ -110,7 +118,7 @@ export default function ProductDetailsScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           Product details
         </Text>
-        {product && <Pressable accessibilityRole="button" accessibilityLabel="Edit product" style={styles.action} onPress={() => router.push(`/products/edit?id=${product.id}`)}><Pencil size={20} color={colors.text} /></Pressable>}
+        {product && <Pressable accessibilityRole="button" accessibilityLabel="Edit product" style={({ pressed }) => [styles.action, pressed && { opacity: 0.68 }]} onPress={() => router.push(`/products/edit?id=${product.id}`)}><Pencil size={20} color={colors.text} /></Pressable>}
       </View>
       {product ? (
         <ScrollView contentContainerStyle={styles.content}>
@@ -133,36 +141,32 @@ export default function ProductDetailsScreen() {
             </View>
           </View>
           <View style={styles.stock}>
-            <Text style={styles.label}>Available stock</Text>
-            <Text style={[styles.stockValue, { color: stockColor }]}>
-              {product.track_inventory
-                ? `${quantity(product.stock_quantity)} ${product.unit_symbol}`
-                : 'Not tracked'}
-            </Text>
-            {!!product.track_inventory && (
-              <Text style={styles.label}>
-                {product.stock_quantity === 0
-                  ? 'Out of stock'
-                  : product.stock_quantity <= product.reorder_level
-                    ? 'Low stock'
-                    : 'In stock'}
-              </Text>
-            )}
-            {!!product.track_inventory && !!secondary && (
-              <Text style={styles.label}>
-                Equivalent to{' '}
-                {quantity(product.stock_quantity / product.conversion_rate!)}{' '}
-                {product.secondary_unit_symbol}
-              </Text>
-            )}
+            <View style={styles.stockHeader}>
+              <Text style={styles.stockTitle}>Available stock</Text>
+              <Package size={18} color={colors.muted} strokeWidth={1.7} />
+            </View>
+            <View style={styles.stockQuantityRow}>
+              <View style={styles.stockAmount}>
+                <Text style={[styles.stockValue, { color: stockColor }]}>
+                  {product.track_inventory ? quantity(product.stock_quantity) : '—'}
+                </Text>
+                <Text style={styles.stockUnit}>
+                  {product.track_inventory ? product.unit_symbol : 'Inventory not tracked'}
+                </Text>
+              </View>
+              <View style={styles.stockStatusWrap}>
+                <View style={[styles.stockDot, { backgroundColor: stockColor }]} />
+                <Text style={[styles.stockStatus, { color: stockColor }]}>{stockStatus}</Text>
+              </View>
+            </View>
           </View>
           {product.is_active && product.track_inventory && (
-            <Pressable accessibilityRole="button" style={styles.adjustButton} onPress={() => router.push(`/inventory/adjustment?productId=${product.id}`)}>
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.adjustButton, pressed && { opacity: 0.68 }]} onPress={() => router.push(`/inventory/adjustment?productId=${product.id}`)}>
               <SlidersHorizontal size={18} color={colors.background} />
               <Text style={styles.adjustButtonText}>Adjust stock</Text>
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" style={styles.historyButton} onPress={() => router.push(`/inventory/history?productId=${product.id}`)}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.historyButton, pressed && { opacity: 0.68 }]} onPress={() => router.push(`/inventory/history?productId=${product.id}`)}>
             <History size={18} color={colors.text} />
             <Text style={styles.historyButtonText}>Stock history</Text>
           </Pressable>
@@ -246,7 +250,7 @@ export default function ProductDetailsScreen() {
               {state.status === 'error' && (
                 <Pressable
                   accessibilityRole="button"
-                  style={styles.action}
+                  style={({ pressed }) => [styles.action, pressed && { opacity: 0.68 }]}
                   onPress={() => setAttempt((n) => n + 1)}
                 >
                   <Text style={styles.retry}>Try again</Text>
@@ -268,8 +272,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   action: {
     minWidth: 44,
@@ -277,42 +279,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
-  content: { padding: 16, gap: 20 },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  identityText: { flex: 1, gap: 4 },
+  title: { flex: 1, fontSize: 18, fontWeight: '600', color: colors.text },
+  content: { padding: 16, paddingBottom: 32, gap: 20, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  identity: { alignItems: 'center', gap: 12, paddingVertical: 12 },
+  identityText: { alignItems: 'center', gap: 6, width: '100%' },
   icon: {
     width: 64,
     height: 64,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: 22, fontWeight: '700', color: colors.text },
+  name: { fontSize: 22, fontWeight: '700', color: colors.text, textAlign: 'center' },
   stock: {
+    gap: 12,
+    padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    padding: 16,
-    gap: 6,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
   },
-  adjustButton: { marginTop: 16, backgroundColor: colors.primary, borderRadius: 16, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  adjustButtonText: { color: colors.background, fontWeight: '700' },
-  historyButton: { marginTop: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  historyButtonText: { color: colors.text, fontWeight: '700' },
+  stockHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  stockTitle: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.text },
+  stockQuantityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  stockAmount: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  adjustButton: { backgroundColor: colors.primary, borderRadius: 16, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  adjustButtonText: { color: colors.background, fontWeight: '600' },
+  historyButton: { minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  historyButtonText: { color: colors.text, fontWeight: '500' },
   stockValue: {
+    flexShrink: 1,
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
+  stockUnit: { flexShrink: 1, fontSize: 13, color: colors.muted },
+  stockStatusWrap: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stockDot: { width: 7, height: 7, borderRadius: 4 },
+  stockStatus: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
   section: {
     gap: 12,
     paddingBottom: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  sectionTitle: { fontSize: 17, fontWeight: '600', fontStyle: 'italic', color: colors.text },
   detail: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -320,7 +329,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
   },
-  label: { fontSize: 14, color: colors.muted },
+  label: { fontSize: 14, color: colors.muted, textAlign: 'center' },
   value: {
     flexShrink: 1,
     fontSize: 14,

@@ -102,7 +102,7 @@ export default function ReceiptScreen() {
     return (
       <SafeAreaView style={s.center}>
         <Text style={s.heading}>Sale not found</Text>
-        <Pressable accessibilityRole="button" onPress={goNew}>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} accessibilityRole="button" onPress={goNew}>
           <Text style={s.link}>New sale</Text>
         </Pressable>
       </SafeAreaView>
@@ -111,7 +111,7 @@ export default function ReceiptScreen() {
     return (
       <SafeAreaView style={s.center}>
         <Text style={s.heading}>Unable to load sale</Text>
-        <Pressable
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
           accessibilityRole="button"
           onPress={() => setRetry((value) => value + 1)}
         >
@@ -220,10 +220,10 @@ export default function ReceiptScreen() {
             <Text style={s.paymentButtonText}>Record payment</Text>
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" onPress={goNew} style={s.button}>
+        <Pressable accessibilityRole="button" onPress={goNew} style={({ pressed }) => [s.button, pressed && { opacity: 0.68 }]}>
           <Text style={s.buttonText}>New sale</Text>
         </Pressable>
-        <Pressable
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
           accessibilityRole="button"
           onPress={() => router.replace('/')}
         >

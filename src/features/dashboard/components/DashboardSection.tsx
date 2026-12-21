@@ -27,7 +27,7 @@ export function DashboardSection({
           <Pressable
             onPress={onAction}
             accessibilityRole="button"
-            style={styles.iconButton}
+            style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.68 }]}
           >
             <Text style={styles.link}>{actionLabel}</Text>
           </Pressable>

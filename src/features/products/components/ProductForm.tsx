@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  type LayoutChangeEvent,
   ScrollView,
   StyleSheet,
   Switch,
@@ -38,8 +39,11 @@ import type {
 } from '../product-form.types';
 
 import {
-  calculateGrossMargin,
+  calculateMarkup,
+  calculateProfit,
+  calculateSellingPrice,
   createProductFormValues,
+  formatCalculatedValue,
   validateProductForm,
 } from '../product-form.utils';
 
@@ -86,10 +90,7 @@ export function ProductForm({
         units.find((unit) => unit.value === 'pcs')?.value ?? '',
       ),
   );
-  const automaticSecondaryPrice = values.sellingPrice && values.conversionRate
-    ? (Number(values.sellingPrice) * Number(values.conversionRate)).toFixed(2)
-    : '';
-
+  const lastPricingInputRef = useRef<'sellingPrice' | 'markup'>('sellingPrice');
   const [originalValues, setOriginalValues] = useState(() =>
     JSON.stringify(values),
   );
@@ -101,20 +102,67 @@ export function ProductForm({
 
   const [actionPending, setActionPending] = useState(false);
   const actionPendingRef = useRef(false);
+  const scrollOffsetRef = useRef(0);
+  const viewportHeightRef = useRef(0);
+  const requiredFieldRef = useRef({ y: 0, height: 0, ready: false });
+  const [showSaveButton, setShowSaveButton] = useState(false);
+
+  const lastRequiredField = mode === 'add' && values.trackInventory
+    ? 'openingStock'
+    : 'sellingPrice';
+
+  function updateSaveVisibility() {
+    const field = requiredFieldRef.current;
+    const visible = field.ready && viewportHeightRef.current > 0 &&
+      scrollOffsetRef.current + viewportHeightRef.current >= field.y + field.height;
+    setShowSaveButton((current) => (current === visible ? current : visible));
+  }
+
+  function onRequiredFieldLayout(event: LayoutChangeEvent) {
+    const { y, height } = event.nativeEvent.layout;
+    requiredFieldRef.current = { y, height, ready: true };
+    updateSaveVisibility();
+  }
+
+  function onScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
+    scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+    updateSaveVisibility();
+  }
+
+  useEffect(() => {
+    requiredFieldRef.current = { y: 0, height: 0, ready: false };
+    setShowSaveButton(false);
+  }, [lastRequiredField]);
 
   const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
     basic: true,
     identification: false,
-    units: false,
+    units: true,
     pricing: true,
-    stock: true,
+    stock: mode === 'add' && values.trackInventory,
     status: false,
   });
 
-  const margin = calculateGrossMargin(
+  useEffect(() => {
+    setExpanded((previous) => {
+      const shouldExpandUnits = Boolean(values.secondaryUnitId);
+      const shouldExpandStock = mode === 'add' && values.trackInventory;
+      if ((!shouldExpandUnits || previous.units) && (!shouldExpandStock || previous.stock)) {
+        return previous;
+      }
+      return {
+        ...previous,
+        units: previous.units || shouldExpandUnits,
+        stock: previous.stock || shouldExpandStock,
+      };
+    });
+  }, [mode, values.secondaryUnitId, values.trackInventory]);
+
+  const markup = calculateMarkup(
     values.purchasePrice,
     values.sellingPrice,
   );
+  const profit = calculateProfit(values.purchasePrice, values.sellingPrice);
 
   const isDirty = JSON.stringify(values) !== originalValues;
 
@@ -133,7 +181,66 @@ export function ProductForm({
     }));
   }
 
+  function updatePricingField(
+    field: 'purchasePrice' | 'sellingPrice' | 'markup',
+    value: string,
+  ) {
+    if (field !== 'purchasePrice') {
+      lastPricingInputRef.current = field;
+    }
+
+    setValues((previous) => {
+      if (field === 'sellingPrice') {
+        return {
+          ...previous,
+          sellingPrice: value,
+          markup: formatCalculatedValue(
+            calculateMarkup(previous.purchasePrice, value),
+          ),
+        };
+      }
+
+      if (field === 'markup') {
+        return {
+          ...previous,
+          markup: value,
+          sellingPrice: formatCalculatedValue(
+            calculateSellingPrice(previous.purchasePrice, value),
+          ),
+        };
+      }
+
+      const nextValues = { ...previous, purchasePrice: value };
+
+      if (lastPricingInputRef.current === 'markup') {
+        nextValues.sellingPrice = formatCalculatedValue(
+          calculateSellingPrice(value, previous.markup),
+        );
+      } else {
+        nextValues.markup = formatCalculatedValue(
+          calculateMarkup(value, previous.sellingPrice),
+        );
+      }
+
+      return nextValues;
+    });
+
+    setErrors((previous) => ({
+      ...previous,
+      purchasePrice: undefined,
+      sellingPrice: undefined,
+      markup: undefined,
+    }));
+  }
+
   function toggleSection(section: SectionKey) {
+    const containsLastRequired =
+      (section === 'pricing' && lastRequiredField === 'sellingPrice') ||
+      (section === 'stock' && lastRequiredField === 'openingStock');
+    if (containsLastRequired && expanded[section]) {
+      requiredFieldRef.current = { y: 0, height: 0, ready: false };
+      setShowSaveButton(false);
+    }
     setExpanded((previous) => ({
       ...previous,
       [section]: !previous[section],
@@ -219,9 +326,7 @@ export function ProductForm({
 
       purchasePrice: values.purchasePrice.trim(),
       sellingPrice: values.sellingPrice.trim(),
-      secondarySellingPrice: values.secondarySellingPrice.trim(),
-      mrp: values.mrp.trim(),
-      wholesalePrice: values.wholesalePrice.trim(),
+      markup: values.markup.trim(),
 
       openingStock: values.trackInventory ? values.openingStock.trim() : '0',
 
@@ -240,6 +345,14 @@ export function ProductForm({
 
         basic: previous.basic || Boolean(validationErrors.name),
 
+        identification:
+          previous.identification ||
+          Boolean(
+            validationErrors.sku ||
+            validationErrors.barcode ||
+            validationErrors.hsnCode,
+          ),
+
         units:
           previous.units ||
           Boolean(
@@ -253,8 +366,7 @@ export function ProductForm({
           Boolean(
             validationErrors.purchasePrice ||
             validationErrors.sellingPrice ||
-            validationErrors.mrp ||
-            validationErrors.wholesalePrice,
+            validationErrors.markup,
           ),
 
         stock:
@@ -306,7 +418,7 @@ export function ProductForm({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          style={styles.iconButton}
+          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.68 }]}
         >
           <ArrowLeft size={22} color={colors.text} />
         </Pressable>
@@ -319,7 +431,7 @@ export function ProductForm({
           onPress={handleCancel}
           disabled={busy}
           accessibilityRole="button"
-          style={styles.cancelButton}
+          style={({ pressed }) => [styles.cancelButton, pressed && { opacity: 0.68 }]}
         >
           <Text style={[styles.cancelText, { color: colors.secondary }]}>
             Cancel
@@ -336,6 +448,12 @@ export function ProductForm({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          onLayout={(event) => {
+            viewportHeightRef.current = event.nativeEvent.layout.height;
+            updateSaveVisibility();
+          }}
         >
           {/* Basic information */}
 
@@ -357,13 +475,13 @@ export function ProductForm({
                   accessibilityState={{
                     disabled: !onSelectImage || busy,
                   }}
-                  style={[
+                  style={({ pressed }) => [[
                     styles.imagePicker,
                     {
                       backgroundColor: colors.surface,
                       borderColor: colors.border,
                     },
-                  ]}
+                  ], pressed && { opacity: 0.68 }]}
                 >
                   {values.imageUri ? (
                     <Image
@@ -382,12 +500,12 @@ export function ProductForm({
                     onPress={() => updateField('imageUri', null)}
                     accessibilityRole="button"
                     accessibilityLabel="Remove product image"
-                    style={[
+                    style={({ pressed }) => [[
                       styles.removeImage,
                       {
                         backgroundColor: colors.primary,
                       },
-                    ]}
+                    ], pressed && { opacity: 0.68 }]}
                   >
                     <X size={14} color={colors.primaryText} />
                   </Pressable>
@@ -489,12 +607,12 @@ export function ProductForm({
                   accessibilityState={{
                     disabled: !onScanBarcode || busy,
                   }}
-                  style={[
+                  style={({ pressed }) => [[
                     styles.iconButton,
                     {
                       opacity: onScanBarcode ? 1 : 0.4,
                     },
-                  ]}
+                  ], pressed && { opacity: 0.68 }]}
                 >
                   <ScanBarcode size={22} color={colors.secondary} />
                 </Pressable>
@@ -550,10 +668,10 @@ export function ProductForm({
 
                 if (!value) {
                   updateField('conversionRate', '');
-                  updateField('secondarySellingPrice', '');
                 }
               }}
               placeholder="None"
+              emptyOptionLabel="None"
               error={errors.secondaryUnitId}
               disabled={unitsLocked || busy}
               onCreate={
@@ -607,65 +725,49 @@ export function ProductForm({
             hasError={sectionHasError([
               'purchasePrice',
               'sellingPrice',
-              'secondarySellingPrice',
-              'mrp',
-              'wholesalePrice',
+              'markup',
             ])}
           >
             <View style={styles.row}>
               <FormField
                 label="Purchase price (₹)"
                 value={values.purchasePrice}
-                onChangeText={(value) => updateField('purchasePrice', value)}
+                onChangeText={(value) => updatePricingField('purchasePrice', value)}
                 placeholder="0.00"
                 keyboardType="decimal-pad"
                 error={errors.purchasePrice}
                 editable={!busy}
+                containerOnLayout={lastRequiredField === 'sellingPrice' ? onRequiredFieldLayout : undefined}
               />
 
               <FormField
                 label="Selling price (₹)"
                 required
                 value={values.sellingPrice}
-                onChangeText={(value) => updateField('sellingPrice', value)}
+                onChangeText={(value) => updatePricingField('sellingPrice', value)}
                 placeholder="0.00"
                 keyboardType="decimal-pad"
                 error={errors.sellingPrice}
                 editable={!busy}
+                containerOnLayout={lastRequiredField === 'sellingPrice' ? onRequiredFieldLayout : undefined}
               />
             </View>
 
-            {values.secondaryUnitId !== '' && (
-              <FormField
-                label="Secondary selling price (₹)"
-                value={values.secondarySellingPrice || automaticSecondaryPrice}
-                onChangeText={(value) => updateField('secondarySellingPrice', value)}
-                placeholder="Auto-calculated"
-                keyboardType="decimal-pad"
-                error={errors.secondarySellingPrice}
-                editable={!busy}
-              />
-            )}
-
             <View style={styles.row}>
               <FormField
-                label="MRP (₹)"
-                value={values.mrp}
-                onChangeText={(value) => updateField('mrp', value)}
+                label="Markup (%)"
+                value={values.markup}
+                onChangeText={(value) => updatePricingField('markup', value)}
                 placeholder="0.00"
                 keyboardType="decimal-pad"
-                error={errors.mrp}
+                error={errors.markup}
                 editable={!busy}
               />
 
               <FormField
-                label="Wholesale price (₹)"
-                value={values.wholesalePrice}
-                onChangeText={(value) => updateField('wholesalePrice', value)}
-                placeholder="0.00"
-                keyboardType="decimal-pad"
-                error={errors.wholesalePrice}
-                editable={!busy}
+                label="Profit (₹)"
+                value={formatCalculatedValue(profit)}
+                editable={false}
               />
             </View>
 
@@ -673,23 +775,23 @@ export function ProductForm({
               All prices are per primary unit.
             </Text>
 
-            {margin !== null && (
+            {markup !== null && (
               <View
                 style={[styles.marginRow, { backgroundColor: colors.surface }]}
               >
                 <Text style={[styles.helperText, { color: colors.secondary }]}>
-                  Estimated gross margin
+                  Calculated markup
                 </Text>
 
                 <Text
                   style={[
                     styles.marginValue,
                     {
-                      color: margin >= 0 ? colors.success : colors.error,
+                      color: markup >= 0 ? colors.success : colors.error,
                     },
                   ]}
                 >
-                  {margin.toFixed(1)}%
+                  {markup.toFixed(2)}%
                 </Text>
               </View>
             )}
@@ -741,6 +843,7 @@ export function ProductForm({
                   keyboardType="decimal-pad"
                   editable={!isEdit && !busy}
                   error={errors.openingStock}
+                  containerOnLayout={lastRequiredField === 'openingStock' ? onRequiredFieldLayout : undefined}
                 />
 
                 {isEdit && currentStock !== undefined && (
@@ -825,6 +928,9 @@ export function ProductForm({
           ]}
         >
           <Pressable
+            pointerEvents={showSaveButton ? 'auto' : 'none'}
+            accessibilityElementsHidden={!showSaveButton}
+            importantForAccessibility={showSaveButton ? 'auto' : 'no-hide-descendants'}
             disabled={busy}
             onPress={handleSubmit}
             accessibilityRole="button"
@@ -836,7 +942,7 @@ export function ProductForm({
               styles.saveButton,
               {
                 backgroundColor: colors.primary,
-                opacity: busy ? 0.6 : pressed ? 0.85 : 1,
+                opacity: showSaveButton ? (busy ? 0.6 : pressed ? 0.85 : 1) : 0,
               },
             ]}
           >

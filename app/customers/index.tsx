@@ -206,7 +206,7 @@ export default function CustomersScreen() {
       <Pressable
         accessibilityRole="button"
         onPress={retry}
-        style={styles.retry}
+        style={({ pressed }) => [styles.retry, pressed && { opacity: 0.68 }]}
       >
         <Text style={styles.selectedText}>Try again</Text>
       </Pressable>
@@ -261,7 +261,7 @@ export default function CustomersScreen() {
               accessibilityRole="button"
               accessibilityLabel="Clear search"
               onPress={() => updateSearch('')}
-              style={styles.clearButton}
+              style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.68 }]}
             >
               <X size={17} color={colors.secondary} />
             </Pressable>
@@ -277,10 +277,10 @@ export default function CustomersScreen() {
                 selected: filter === value,
               }}
               onPress={() => updateFilter(value)}
-              style={[
+              style={({ pressed }) => [[
                 styles.filter,
                 filter === value && styles.selected,
-              ]}
+              ], pressed && { opacity: 0.68 }]}
             >
               <Text
                 style={[
