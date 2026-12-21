@@ -228,7 +228,7 @@ export async function createSale(db: SQLiteDatabase, input: CreateSaleInput): Pr
   return result;
 }
 
-interface SaleRow { id: number; invoice_number: string; customer_id: number | null; customer_name_snapshot: string | null; sale_date: string; total: number; }
+interface SaleRow { id: number; invoice_number: string; customer_id: number | null; customer_name_snapshot: string | null; sale_date: string; total: number; status: 'completed' | 'cancelled'; }
 interface SaleItemRow { id: number; product_name: string; unit_name: string; quantity: number; unit_price: number; total: number; }
 interface PaymentRow { id: number; amount: number; payment_method: PaymentMethod; reference_number: string | null; notes: string | null; payment_date: string; }
 
@@ -239,7 +239,7 @@ export async function getSaleReceipt(db: SQLiteDatabase, id: number): Promise<{
   payments: PaymentRow[];
 } | null> {
   if (!validId(id)) throw new Error('Invalid sale ID.');
-  const sale = await db.getFirstAsync<SaleRow>('SELECT id,invoice_number,customer_id,customer_name_snapshot,sale_date,total FROM sales WHERE id=?', [id]);
+  const sale = await db.getFirstAsync<SaleRow>('SELECT id,invoice_number,customer_id,customer_name_snapshot,sale_date,total,status FROM sales WHERE id=?', [id]);
   if (!sale) return null;
   const payments = await db.getAllAsync<PaymentRow>('SELECT id,amount,payment_method,reference_number,notes,payment_date FROM sale_payments WHERE sale_id=? ORDER BY id', [id]);
   const paid = payments.reduce((sum, payment) => sum + payment.amount, 0);

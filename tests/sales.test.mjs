@@ -7,6 +7,7 @@ const { createProduct, updateProduct } = await import('../src/features/products/
 const { createCustomer, archiveCustomer, updateCustomer } = await import('../src/features/customers/customers.repository.ts');
 const { EMPTY_SALE_CART, setCustomer, clearCustomer } = await import('../src/features/sales/sales.cart.ts');
 const { createSale, getSaleReceipt, getSalesHistory } = await import('../src/features/sales/sales.repository.ts');
+const { recordSalePayment } = await import('../src/features/sales/customer-payments.repository.ts');
 const base = { name: 'Oil', sku: 'OIL-1', unitId: 1, purchasePrice: 100, sellingPrice: 200, secondaryUnitId: 2, conversionRate: 5, secondarySellingPrice: 900, openingStock: 10 };
 const item = (productId, sellingUnitId, quantity, price, conversionRate) => ({ productId, productName: 'stale name', unit: 'stale unit', sellingUnitId, conversionRate, quantity, primaryQuantity: 0, trackInventory: true, sellingPricePaise: price, lineTotalPaise: 0, availableQuantity: 0 });
 
@@ -86,6 +87,11 @@ test('sale receipts and history aggregate persisted payments', async (t) => {
   assert.deepEqual({ paid: receipt.sale.paid_amount, outstanding: receipt.sale.outstanding_amount, status: receipt.sale.payment_status }, { paid: 125, outstanding: 275, status: 'partially_paid' });
   const history = await getSalesHistory(db, { search: 'Receipt Customer' });
   assert.deepEqual({ paid: history.sales[0].paidAmount, outstanding: history.sales[0].outstandingAmount, status: history.sales[0].paymentStatus }, { paid: 125, outstanding: 275, status: 'partially_paid' });
+  await recordSalePayment(db, { paymentRequestId: 'receipt-settlement', saleId: sale.id, amount: 275, paymentMethod: 'upi', referenceNumber: 'UPI-42', notes: 'Settled later' });
+  const settledReceipt = await getSaleReceipt(db, sale.id);
+  assert.equal(settledReceipt.sale.status, 'completed');
+  assert.deepEqual([settledReceipt.sale.paid_amount, settledReceipt.sale.outstanding_amount, settledReceipt.sale.payment_status], [400, 0, 'paid']);
+  assert.deepEqual({ reference: settledReceipt.payments[1].reference_number, notes: settledReceipt.payments[1].notes }, { reference: 'UPI-42', notes: 'Settled later' });
 });
 
 test('sales reject missing and archived customers without changing the cart transaction', async (t) => {

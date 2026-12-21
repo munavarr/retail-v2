@@ -180,6 +180,39 @@ export async function getOutstandingCustomerSummary(
   };
 }
 
+export async function getOutstandingCustomerBalance(
+  db: SQLiteDatabase,
+  customerId: number,
+): Promise<{
+  outstandingAmount: number;
+  outstandingInvoiceCount: number;
+}> {
+  validateId(customerId, 'customer');
+
+  const row = await db.getFirstAsync<{
+    outstanding_amount: number;
+    invoice_count: number;
+  }>(
+    `WITH outstanding_sales AS (
+      ${OUTSTANDING_SALES}
+    )
+    SELECT
+      COALESCE(SUM(outstanding), 0) AS outstanding_amount,
+      COUNT(*) AS invoice_count
+    FROM outstanding_sales
+    WHERE customer_id = ?`,
+    [customerId],
+  );
+
+  return {
+    outstandingAmount: validateMoney(
+      row?.outstanding_amount ?? 0,
+      'Outstanding balance',
+    ),
+    outstandingInvoiceCount: row?.invoice_count ?? 0,
+  };
+}
+
 export async function getOutstandingSalesByCustomer(
   db: SQLiteDatabase,
   customerId: number,

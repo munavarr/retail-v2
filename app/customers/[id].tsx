@@ -29,6 +29,8 @@ import {
   restoreCustomer,
 } from '../../src/features/customers/customers.repository';
 import type { Customer } from '../../src/features/customers/customers.types';
+import { getOutstandingCustomerBalance } from '../../src/features/sales/customer-payments.repository';
+import { formatCurrency } from '../../src/utils/currency';
 
 type ScreenState =
   | { status: 'loading' }
@@ -40,6 +42,11 @@ interface DetailFieldProps {
   label: string;
   value: string | null;
 }
+
+type BalanceState =
+  | { status: 'loading' }
+  | { status: 'ready'; outstandingAmount: number; outstandingInvoiceCount: number }
+  | { status: 'error' };
 
 function DetailField({ label, value }: DetailFieldProps) {
   return (
@@ -86,8 +93,10 @@ export default function CustomerDetailsScreen() {
   const [retryCount, setRetryCount] = useState(0);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [balanceState, setBalanceState] = useState<BalanceState>({ status: 'loading' });
   const focused = useRef(false);
   const generation = useRef(0);
+  const balanceGeneration = useRef(0);
   const mutating = useRef(false);
 
   useFocusEffect(
@@ -98,9 +107,11 @@ export default function CustomerDetailsScreen() {
 
       if (customerId === null) {
         setState({ status: 'not-found' });
+        setBalanceState({ status: 'error' });
         return () => {
           focused.current = false;
           generation.current += 1;
+          balanceGeneration.current += 1;
         };
       }
 
@@ -109,6 +120,19 @@ export default function CustomerDetailsScreen() {
           ? previous
           : { status: 'loading' },
       );
+
+      const balanceToken = ++balanceGeneration.current;
+      setBalanceState({ status: 'loading' });
+      void getOutstandingCustomerBalance(db, customerId)
+        .then((balance) => {
+          if (!focused.current || balanceToken !== balanceGeneration.current) return;
+          setBalanceState({ status: 'ready', ...balance });
+        })
+        .catch(() => {
+          if (focused.current && balanceToken === balanceGeneration.current) {
+            setBalanceState({ status: 'error' });
+          }
+        });
 
       const load = async () => {
         try {
@@ -133,6 +157,7 @@ export default function CustomerDetailsScreen() {
       return () => {
         focused.current = false;
         generation.current += 1;
+        balanceGeneration.current += 1;
       };
     }, [db, customerId, retryCount]),
   );
@@ -362,6 +387,46 @@ export default function CustomerDetailsScreen() {
             </View>
           </View>
 
+          <View style={styles.balanceCard}>
+            <View style={styles.balanceHeader}>
+              <Text style={styles.sectionTitle}>Outstanding balance</Text>
+              {balanceState.status === 'loading' && (
+                <ActivityIndicator size="small" color={colors.primary} />
+              )}
+            </View>
+
+            {balanceState.status === 'error' ? (
+              <Text accessibilityRole="alert" style={styles.statusError}>
+                Unable to load outstanding balance.
+              </Text>
+            ) : balanceState.status === 'ready' ? (
+              <>
+                <Text style={styles.balanceAmount}>
+                  {formatCurrency(balanceState.outstandingAmount)}
+                </Text>
+                <Text style={styles.balanceDescription}>
+                  {balanceState.outstandingInvoiceCount} outstanding{' '}
+                  {balanceState.outstandingInvoiceCount === 1 ? 'invoice' : 'invoices'}
+                </Text>
+                {balanceState.outstandingInvoiceCount > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="View outstanding invoices"
+                    onPress={() => router.push(`/sales/outstanding/${customer.id}`)}
+                    style={({ pressed }) => [
+                      styles.outstandingButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.outstandingButtonText}>
+                      View outstanding invoices
+                    </Text>
+                  </Pressable>
+                )}
+              </>
+            ) : null}
+          </View>
+
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>
               Customer information
@@ -497,6 +562,42 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 6,
+  },
+  balanceCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 16,
+    gap: 8,
+  },
+  balanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  balanceAmount: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.warning,
+    fontVariant: ['tabular-nums'],
+  },
+  balanceDescription: {
+    fontSize: 13,
+    color: colors.secondary,
+  },
+  outstandingButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: colors.primaryLight,
+  },
+  outstandingButtonText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '600',
   },
   customerName: {
     fontSize: 22,

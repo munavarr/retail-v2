@@ -54,6 +54,7 @@ test('customer balances support summary, search, multiple invoices, pagination a
 
   const summary = await payments.getOutstandingCustomerSummary(db);
   assert.deepEqual(summary, { outstandingAmount: 2750, outstandingCustomerCount: 2, outstandingInvoiceCount: 3 });
+  assert.deepEqual(await payments.getOutstandingCustomerBalance(db, beta), { outstandingAmount: 1000, outstandingInvoiceCount: 1 });
   assert.deepEqual((await payments.getOutstandingCustomerBalances(db, '111')).customers.map((row) => [row.customerName, row.outstandingAmount, row.outstandingInvoiceCount]), [['Acme Retail', 1750, 2]]);
   assert.deepEqual((await payments.getOutstandingCustomerBalances(db, '', 0, 1)).customers.map((row) => row.customerName), ['Acme Retail']);
   assert.equal((await payments.getOutstandingCustomerBalances(db, '', 1, 1)).hasMore, false);
@@ -104,6 +105,7 @@ test('cancelled sales are excluded from customer balances and cannot receive pay
   const sale = await creditSale(db, productId, customerId, 'cancelled-invoice');
   await db.runAsync("UPDATE sales SET status = 'cancelled' WHERE id = ?", [sale.id]);
   assert.equal((await payments.getOutstandingCustomerSummary(db)).outstandingInvoiceCount, 0);
+  assert.deepEqual(await payments.getOutstandingCustomerBalance(db, customerId), { outstandingAmount: 0, outstandingInvoiceCount: 0 });
   assert.deepEqual(await payments.getOutstandingSalesByCustomer(db, customerId), []);
   await assert.rejects(payments.recordSalePayment(db, { paymentRequestId: 'cancelled-payment', saleId: sale.id, amount: 1, paymentMethod: 'cash' }), /not payable/);
 });
