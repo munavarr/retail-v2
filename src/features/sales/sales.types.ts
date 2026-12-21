@@ -51,3 +51,52 @@ export interface CreateSaleInput {
   paymentMethod?: PaymentMethod;
   paymentAmount?: number;
 }
+
+export interface OutstandingCustomerBalance {
+  customerId: number;
+  customerName: string;
+  outstandingAmount: number;
+  outstandingInvoiceCount: number;
+}
+
+export interface OutstandingCustomerSummary {
+  outstandingAmount: number;
+  outstandingCustomerCount: number;
+  outstandingInvoiceCount: number;
+}
+
+export interface OutstandingSale {
+  id: number;
+  invoiceNumber: string;
+  saleDate: string;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  paymentStatus: 'unpaid' | 'partially_paid';
+}
+
+export interface RecordSalePaymentInput {
+  paymentRequestId: string;
+  saleId: number;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  referenceNumber?: string | null;
+  notes?: string | null;
+}
+
+export interface RecordedSalePayment {
+  id: number;
+  saleId: number;
+  amount: number;
+  outstandingAmount: number;
+}
+
+export interface SalePaymentHistory {
+  id: number;
+  paymentRequestId: string | null;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  referenceNumber: string | null;
+  notes: string | null;
+  paymentDate: string;
+}
