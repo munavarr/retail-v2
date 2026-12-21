@@ -1,6 +1,6 @@
 export const DATABASE_NAME = 'retail.db';
 
-export const DATABASE_VERSION = 13;
+export const DATABASE_VERSION = 14;
 
 export const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS settings (
@@ -44,7 +44,9 @@ export const SCHEMA_V1 = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     phone TEXT,
+    email TEXT,
     address TEXT,
+    gstin TEXT,
     notes TEXT,
     is_active INTEGER NOT NULL DEFAULT 1
       CHECK (is_active IN (0, 1)),
@@ -223,6 +225,9 @@ export const SCHEMA_V1 = `
 
   CREATE INDEX idx_customers_name
     ON customers(name COLLATE NOCASE);
+
+  CREATE INDEX idx_customers_active_name
+    ON customers(is_active, name COLLATE NOCASE, id);
 
   CREATE INDEX idx_suppliers_name
     ON suppliers(name COLLATE NOCASE);

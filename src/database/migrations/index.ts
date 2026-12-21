@@ -12,6 +12,7 @@ import { migrateSupplierEmail } from './010-supplier-email';
 import { migratePurchaseSnapshots } from './011-purchase-snapshots';
 import { migratePurchaseIdempotency } from './012-purchase-idempotency';
 import { migratePurchasePaymentIdempotency } from './013-purchase-payment-idempotency';
+import { migrateCustomerContactFields } from './014-customer-contact-fields';
 
 export { migrateProductsInventory } from './004-products-inventory';
 
@@ -44,6 +45,7 @@ const migrations = [
     version: 13,
     up: (db: SQLiteDatabase) => migratePurchasePaymentIdempotency(db),
   },
+  { version: 14, up: (db: SQLiteDatabase) => migrateCustomerContactFields(db) },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
