@@ -51,6 +51,43 @@ test('sale cart stores selected customer identity and supports walk-in clearing'
   assert.deepEqual(clearCustomer(selected), EMPTY_SALE_CART);
 });
 
+test('sales support full, partial, unpaid and zero-total payment states', async (t) => {
+  const { db, id } = await setup(t);
+  const customerId = await createCustomer(db, { name: 'Credit Customer' });
+  const full = await createSale(db, { saleRequestId: 'full-paid', items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash' });
+  assert.deepEqual({ paid: full.paid, outstanding: full.outstanding, status: full.paymentStatus }, { paid: 200, outstanding: 0, status: 'paid' });
+  const partial = await createSale(db, { saleRequestId: 'partial-paid', customerId, items: [item(id, 1, 2, 200, 1)], paymentAmount: 150, paymentMethod: 'upi' });
+  assert.deepEqual({ paid: partial.paid, outstanding: partial.outstanding, status: partial.paymentStatus }, { paid: 150, outstanding: 250, status: 'partially_paid' });
+  const unpaid = await createSale(db, { saleRequestId: 'unpaid', customerId, items: [item(id, 1, 1, 200, 1)], paymentAmount: 0 });
+  assert.deepEqual({ paid: unpaid.paid, outstanding: unpaid.outstanding, status: unpaid.paymentStatus }, { paid: 0, outstanding: 200, status: 'unpaid' });
+  const freeId = await createProduct(db, { name: 'Free sample', unitId: 1, purchasePrice: 0, sellingPrice: 0, trackInventory: false, openingStock: 0 });
+  const zero = await createSale(db, { saleRequestId: 'zero-total', items: [item(freeId, 1, 1, 0, 1)] });
+  assert.deepEqual({ paid: zero.paid, outstanding: zero.outstanding, status: zero.paymentStatus }, { paid: 0, outstanding: 0, status: 'paid' });
+  assert.equal(await db.getFirstAsync('SELECT COUNT(*) AS count FROM sale_payments WHERE sale_id = ?', [zero.id]).then((row) => row.count), 0);
+});
+
+test('sales validate payments and roll back without mutating input items', async (t) => {
+  const { db, id } = await setup(t);
+  const inputItem = item(id, 1, 1, 200, 99);
+  const original = { ...inputItem };
+  await assert.rejects(createSale(db, { saleRequestId: 'overpaid', items: [inputItem], paymentAmount: 201, paymentMethod: 'cash' }), /exceed/);
+  await assert.rejects(createSale(db, { saleRequestId: 'invalid-payment', items: [inputItem], paymentAmount: 1.5, paymentMethod: 'cash' }), /payment amount/);
+  await assert.rejects(createSale(db, { saleRequestId: 'missing-method', items: [inputItem], paymentAmount: 1 }), /method/);
+  assert.deepEqual(inputItem, original);
+  assert.equal((await db.getFirstAsync('SELECT COUNT(*) AS count FROM sales')).count, 0);
+});
+
+test('sale receipts and history aggregate persisted payments', async (t) => {
+  const { db, id } = await setup(t);
+  const customerId = await createCustomer(db, { name: 'Receipt Customer' });
+  const sale = await createSale(db, { saleRequestId: 'receipt-credit', customerId, items: [item(id, 1, 2, 200, 1)], paymentAmount: 125, paymentMethod: 'card' });
+  const receipt = await getSaleReceipt(db, sale.id);
+  assert.equal(receipt.payments.length, 1);
+  assert.deepEqual({ paid: receipt.sale.paid_amount, outstanding: receipt.sale.outstanding_amount, status: receipt.sale.payment_status }, { paid: 125, outstanding: 275, status: 'partially_paid' });
+  const history = await getSalesHistory(db, { search: 'Receipt Customer' });
+  assert.deepEqual({ paid: history.sales[0].paidAmount, outstanding: history.sales[0].outstandingAmount, status: history.sales[0].paymentStatus }, { paid: 125, outstanding: 275, status: 'partially_paid' });
+});
+
 test('sales reject missing and archived customers without changing the cart transaction', async (t) => {
   const { db, id } = await setup(t);
   await assert.rejects(createSale(db, {

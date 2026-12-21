@@ -1,5 +1,6 @@
 import type { Product } from '../products/products.types';
 export type PaymentMethod = 'cash' | 'upi' | 'card' | 'bank_transfer' | 'other';
+export type SalePaymentStatus = 'paid' | 'partially_paid' | 'unpaid';
 
 export interface SaleHistory {
   id: number;
@@ -8,6 +9,9 @@ export interface SaleHistory {
   saleDate: string;
   totalAmount: number;
   paymentMethod: PaymentMethod | null;
+  paidAmount: number;
+  outstandingAmount: number;
+  paymentStatus: SalePaymentStatus;
 }
 
 export interface SaleHistoryFilters {
@@ -38,4 +42,11 @@ export interface SaleCartState {
 }
 
 export type SaleProduct = Product;
-export interface CreateSaleInput { saleRequestId: string; customerId?: number | null; customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }
+export interface CreateSaleInput {
+  saleRequestId: string;
+  customerId?: number | null;
+  customerName?: string;
+  items: SaleCartItem[];
+  paymentMethod?: PaymentMethod;
+  paymentAmount?: number;
+}
