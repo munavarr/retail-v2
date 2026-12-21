@@ -1,7 +1,7 @@
 import { useDatabaseFocusRefresh } from '../../src/hooks/useDatabaseFocusRefresh';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ArrowLeft, Plus, Search, X } from 'lucide-react-native';
+import { ArrowLeft, Plus, Search, Wallet, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -204,6 +204,20 @@ export default function PurchasesScreen() {
         </Pressable>
       </View>
       <View style={styles.filters}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Outstanding Payments"
+          onPress={() => router.push('/purchases/outstanding')}
+          style={({ pressed }) => [
+            styles.outstandingButton,
+            pressed && styles.outstandingButtonPressed,
+          ]}
+        >
+          <Wallet size={18} color={colors.primary} />
+          <Text style={styles.outstandingButtonText}>
+            Outstanding Payments
+          </Text>
+        </Pressable>
         <View style={styles.search}>
           <Search size={18} color={colors.secondary} />
           <TextInput
@@ -366,6 +380,19 @@ const styles = StyleSheet.create({
   },
   newText: { color: colors.surface, fontWeight: '600' },
   filters: { padding: 12, gap: 8 },
+  outstandingButton: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+  },
+  outstandingButtonPressed: { opacity: 0.7 },
+  outstandingButtonText: { color: colors.primary, fontWeight: '600' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
