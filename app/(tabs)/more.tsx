@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Building2, ChevronRight, ShoppingCart } from 'lucide-react-native';
+import { Building2, ChevronRight, ShoppingCart, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -37,6 +37,28 @@ export default function MoreScreen() {
               <Text style={styles.name}>Purchases</Text>
               <Text style={styles.description}>View purchase history</Text>
             </View>
+            <ChevronRight size={20} color={colors.secondary} />
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Customers"
+            accessibilityHint="Manage customer information"
+            onPress={() => router.push('/customers')}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <View style={styles.icon}>
+              <UserRound size={22} color={colors.primary} />
+            </View>
+
+            <View style={styles.details}>
+              <Text style={styles.name}>Customers</Text>
+
+              <Text style={styles.description}>
+                Manage customer information
+              </Text>
+            </View>
+
             <ChevronRight size={20} color={colors.secondary} />
           </Pressable>
           <View style={styles.divider} />
