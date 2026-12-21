@@ -1,5 +1,5 @@
 import { colors as appColors } from '../../src/features/dashboard/dashboard.styles';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
   ActivityIndicator,
@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Wallet } from 'lucide-react-native';
+import { ArrowLeft, Wallet } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getSaleReceipt } from '../../src/features/sales/sales.repository';
@@ -94,6 +94,7 @@ export default function ReceiptScreen() {
   if (state.status === 'loading')
     return (
       <SafeAreaView style={s.center}>
+        <Stack.Screen options={{ headerShown: false }} />
         <ActivityIndicator color="#15803D" />
         <Text style={s.muted}>Loading receipt…</Text>
       </SafeAreaView>
@@ -101,6 +102,7 @@ export default function ReceiptScreen() {
   if (state.status === 'not-found')
     return (
       <SafeAreaView style={s.center}>
+        <Stack.Screen options={{ headerShown: false }} />
         <Text style={s.heading}>Sale not found</Text>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }} accessibilityRole="button" onPress={goNew}>
           <Text style={s.link}>New sale</Text>
@@ -110,6 +112,7 @@ export default function ReceiptScreen() {
   if (state.status === 'error')
     return (
       <SafeAreaView style={s.center}>
+        <Stack.Screen options={{ headerShown: false }} />
         <Text style={s.heading}>Unable to load sale</Text>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.68 }}
           accessibilityRole="button"
@@ -127,13 +130,22 @@ export default function ReceiptScreen() {
     sale.outstanding_amount > 0;
   return (
     <SafeAreaView style={s.page}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={s.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/sales')}
+          style={({ pressed }) => [s.backButton, pressed && s.pressed]}
+        >
+          <ArrowLeft size={22} color="#0F172A" />
+        </Pressable>
+        <Text accessibilityRole="header" style={s.headerTitle}>Sale receipt</Text>
+      </View>
       <ScrollView
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text accessibilityRole="header" style={s.heading}>
-          Sale receipt
-        </Text>
         <Text style={s.muted}>Invoice: {sale.invoice_number}</Text>
         <Text style={s.muted}>{localTimestamp(sale.sale_date)}</Text>
         <View style={s.card}>
@@ -235,6 +247,9 @@ export default function ReceiptScreen() {
 }
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: appColors.background },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  backButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 20, fontWeight: '700', color: '#0F172A' },
   content: { padding: 16, paddingBottom: 32, gap: 14 },
   center: {
     flex: 1,

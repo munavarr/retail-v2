@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eas-cli": "28.5.0",
     "eslint": "~9.39.5",
     "eslint-config-expo": "~59.0.0",
     "eslint-config-prettier": "^10.2.0",
@@ -47,7 +48,23 @@
     "deps:check": "expo install --check",
     "doctor:expo": "pnpm dlx expo-doctor@1.21.9",
     "test": "node --test tests/*.test.mjs",
-    "test:database": "node --test tests/database.test.mjs"
+    "test:database": "node --test tests/database.test.mjs",
+    "build:android:dev:local": "node scripts/build.mjs android development local",
+    "build:android:dev:cloud": "node scripts/build.mjs android development cloud",
+    "build:android:preview:local": "node scripts/build.mjs android preview local",
+    "build:android:preview:cloud": "node scripts/build.mjs android preview cloud",
+    "build:android:prod:local": "node scripts/build.mjs android production local",
+    "build:android:prod:cloud": "node scripts/build.mjs android production cloud",
+    "build:android:prod-apk:local": "node scripts/build.mjs android prod-apk local",
+    "build:android:prod-apk:cloud": "node scripts/build.mjs android prod-apk cloud",
+    "build:ios:dev:local": "node scripts/build.mjs ios development local",
+    "build:ios:dev:cloud": "node scripts/build.mjs ios development cloud",
+    "build:ios:preview:local": "node scripts/build.mjs ios preview local",
+    "build:ios:preview:cloud": "node scripts/build.mjs ios preview cloud",
+    "build:ios:prod:local": "node scripts/build.mjs ios production local",
+    "build:ios:prod:cloud": "node scripts/build.mjs ios production cloud",
+    "build:ios:simulator:local": "node scripts/build.mjs ios simulator local",
+    "build:ios:simulator:cloud": "node scripts/build.mjs ios simulator cloud"
   },
   "engines": {
     "node": "26.x",

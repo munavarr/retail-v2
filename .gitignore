@@ -44,3 +44,5 @@ xcuserdata/
 backups/
 .DS_Store
 Thumbs.db
+# Local EAS build artifacts
+/artifacts/
