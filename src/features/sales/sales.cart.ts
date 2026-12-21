@@ -1,7 +1,7 @@
 import type { Product } from '../products/products.types';
 import type { SaleCartItem, SaleCartState } from './sales.types';
 
-export const EMPTY_SALE_CART: SaleCartState = { customerName: '', items: [] };
+export const EMPTY_SALE_CART: SaleCartState = { customerId: null, customerName: '', items: [] };
 export type SellingUnit = { id: number; label: string; conversionRate: number; pricePaise: number };
 export function sellingUnits(product: Product): SellingUnit[] {
   const units: SellingUnit[] = [{ id: product.unit_id, label: product.unit_symbol || product.unit_name, conversionRate: 1, pricePaise: product.selling_price }];
@@ -28,4 +28,6 @@ export function addCartItem(state: SaleCartState, product: Product, unit: Sellin
 export function updateCartItem(state: SaleCartState, product: Product, unit: SellingUnit, quantity: number, item: SaleCartItem): SaleCartState { const error = getCartItemError(state, product, unit, quantity, item); if (error) throw new Error(error); return { ...state, items: state.items.map(i => i === item ? makeItem(product, unit, quantity) : i) }; }
 export function removeCartItem(state: SaleCartState, item: SaleCartItem): SaleCartState { return { ...state, items: state.items.filter(i => i !== item) }; }
 export function setCustomerName(state: SaleCartState, customerName: string): SaleCartState { return state.customerName === customerName ? state : { ...state, customerName }; }
+export function setCustomer(state: SaleCartState, customerId: number, customerName: string): SaleCartState { return state.customerId === customerId && state.customerName === customerName ? state : { ...state, customerId, customerName }; }
+export function clearCustomer(state: SaleCartState): SaleCartState { return state.customerId === null && state.customerName === '' ? state : { ...state, customerId: null, customerName: '' }; }
 export function getCartTotalPaise(state: Pick<SaleCartState, 'items'>): number { const total = state.items.reduce((sum, item) => sum + item.lineTotalPaise, 0); if (!moneyOk(total)) throw new Error('Cart total is too large.'); return total; }

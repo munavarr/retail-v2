@@ -12,10 +12,12 @@ import {
 import type { Product } from '../products/products.types';
 import {
   addCartItem,
+  clearCustomer,
   EMPTY_SALE_CART,
   getCartTotalPaise,
   removeCartItem,
   setCustomerName,
+  setCustomer as setSelectedCustomer,
   updateCartItem,
   type SellingUnit,
 } from './sales.cart';
@@ -38,6 +40,8 @@ interface SaleCartContextValue {
   removeProduct: (item: SaleCartState['items'][number]) => void;
   reset: () => void;
   setCustomer: (name: string) => void;
+  selectCustomer: (id: number, name: string) => void;
+  clearCustomer: () => void;
 }
 
 const SaleCartContext = createContext<SaleCartContextValue | null>(null);
@@ -81,6 +85,11 @@ export function SaleCartProvider({
     (name: string) => commit(setCustomerName(current.current, name)),
     [commit],
   );
+  const selectCustomer = useCallback(
+    (id: number, name: string) => commit(setSelectedCustomer(current.current, id, name)),
+    [commit],
+  );
+  const clearSelectedCustomer = useCallback(() => commit(clearCustomer(current.current)), [commit]);
   const reset = useCallback(() => commit(EMPTY_SALE_CART), [commit]);
   const totalPaise = useMemo(
     () => getCartTotalPaise({ items: state.items }),
@@ -94,6 +103,8 @@ export function SaleCartProvider({
       updateProduct,
       removeProduct,
       setCustomer,
+      selectCustomer,
+      clearCustomer: clearSelectedCustomer,
       reset,
     }),
     [
@@ -103,6 +114,8 @@ export function SaleCartProvider({
       updateProduct,
       removeProduct,
       setCustomer,
+      selectCustomer,
+      clearSelectedCustomer,
       reset,
     ],
   );

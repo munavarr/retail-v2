@@ -32,9 +32,10 @@ export interface SaleCartItem {
 }
 
 export interface SaleCartState {
+  customerId: number | null;
   customerName: string;
   items: SaleCartItem[];
 }
 
 export type SaleProduct = Product;
-export interface CreateSaleInput { saleRequestId: string; customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }
+export interface CreateSaleInput { saleRequestId: string; customerId?: number | null; customerName?: string; items: SaleCartItem[]; paymentMethod: PaymentMethod; }

@@ -77,10 +77,30 @@ export async function createSale(db: SQLiteDatabase, input: CreateSaleInput): Pr
   if (!input.items.length) throw new Error('Cart is empty.');
   if (!input.saleRequestId.trim()) throw new Error('Sale request ID is required.');
   if (!['cash', 'upi', 'card', 'bank_transfer', 'other'].includes(input.paymentMethod)) throw new Error('Invalid payment method.');
+  if (input.customerId !== undefined && input.customerId !== null && (!Number.isSafeInteger(input.customerId) || input.customerId <= 0)) {
+    throw new Error('Invalid customer ID.');
+  }
   let result!: { id: number; invoiceNumber: string };
   await db.withExclusiveTransactionAsync(async (tx) => {
-    const existing = await tx.getFirstAsync<{ id: number; invoice_number: string }>('SELECT id, invoice_number FROM sales WHERE sale_request_id = ?', [input.saleRequestId]);
-    if (existing) { result = { id: existing.id, invoiceNumber: existing.invoice_number }; return; }
+    let customerSnapshot = input.customerName?.trim() || null;
+    if (input.customerId !== undefined && input.customerId !== null) {
+      const customer = await tx.getFirstAsync<{ id: number; name: string; is_active: 0 | 1 }>(
+        'SELECT id, name, is_active FROM customers WHERE id = ?',
+        [input.customerId],
+      );
+      if (!customer || customer.is_active !== 1) throw new Error('Customer is no longer active.');
+      customerSnapshot = customer.name;
+    }
+    const existing = await tx.getFirstAsync<{ id: number; invoice_number: string; customer_id: number | null; customer_name_snapshot: string | null }>('SELECT id, invoice_number, customer_id, customer_name_snapshot FROM sales WHERE sale_request_id = ?', [input.saleRequestId]);
+    if (existing) {
+      const sameCustomer = existing.customer_id !== null && existing.customer_id === (input.customerId ?? null);
+      const sameWalkIn = existing.customer_id === null && (input.customerId ?? null) === null && existing.customer_name_snapshot === customerSnapshot;
+      if (!sameCustomer && !sameWalkIn) {
+        throw new Error('Sale request ID is already associated with a different customer.');
+      }
+      result = { id: existing.id, invoiceNumber: existing.invoice_number };
+      return;
+    }
     const invoice = `INV-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
     const latest: (Product & { unit_cost?: number })[] = [];
     const lineKeys = new Set<string>();
@@ -106,7 +126,7 @@ export async function createSale(db: SQLiteDatabase, input: CreateSaleInput): Pr
       total += line; latest.push(product); item.primaryQuantity = primaryQuantity;
     }
     if (!Number.isSafeInteger(total)) throw new Error('Sale total is too large.');
-    const sale = await tx.runAsync('INSERT INTO sales (invoice_number, sale_request_id, customer_name_snapshot, subtotal, total) VALUES (?, ?, ?, ?, ?)', [invoice, input.saleRequestId, input.customerName?.trim() || null, total, total]);
+    const sale = await tx.runAsync('INSERT INTO sales (invoice_number, sale_request_id, customer_id, customer_name_snapshot, subtotal, total) VALUES (?, ?, ?, ?, ?, ?)', [invoice, input.saleRequestId, input.customerId ?? null, customerSnapshot, total, total]);
     for (const item of input.items) {
       const product = latest.find(p => p.id === item.productId)!;
       const line = Math.round(item.quantity * item.sellingPricePaise);

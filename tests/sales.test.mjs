@@ -4,6 +4,8 @@ import { createDatabase } from './helpers/database.mjs';
 
 const { migrateDatabase } = await import('../src/database/migrations/index.ts');
 const { createProduct, updateProduct } = await import('../src/features/products/products.repository.ts');
+const { createCustomer, archiveCustomer, updateCustomer } = await import('../src/features/customers/customers.repository.ts');
+const { EMPTY_SALE_CART, setCustomer, clearCustomer } = await import('../src/features/sales/sales.cart.ts');
 const { createSale, getSaleReceipt, getSalesHistory } = await import('../src/features/sales/sales.repository.ts');
 const base = { name: 'Oil', sku: 'OIL-1', unitId: 1, purchasePrice: 100, sellingPrice: 200, secondaryUnitId: 2, conversionRate: 5, secondarySellingPrice: 900, openingStock: 10 };
 const item = (productId, sellingUnitId, quantity, price, conversionRate) => ({ productId, productName: 'stale name', unit: 'stale unit', sellingUnitId, conversionRate, quantity, primaryQuantity: 0, trackInventory: true, sellingPricePaise: price, lineTotalPaise: 0, availableQuantity: 0 });
@@ -20,6 +22,49 @@ test('sale request IDs are idempotent and receipts preserve snapshots', async (t
   const after = await getSaleReceipt(db, first.id);
   assert.equal(after.items[0].product_name, before.items[0].product_name);
   assert.equal(after.items[0].unit_price, before.items[0].unit_price);
+});
+
+test('sales associate active customers and preserve the database name snapshot', async (t) => {
+  const { db, id } = await setup(t);
+  const customerId = await createCustomer(db, { name: '  Acme Retail  ', phone: '123' });
+  const sale = await createSale(db, {
+    saleRequestId: 'customer-sale', customerId, customerName: 'stale client name',
+    items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash',
+  });
+  const row = await db.getFirstAsync('SELECT customer_id, customer_name_snapshot FROM sales WHERE id = ?', [sale.id]);
+  assert.deepEqual({ ...row }, { customer_id: customerId, customer_name_snapshot: 'Acme Retail' });
+  await updateCustomer(db, customerId, { name: 'Renamed Acme' });
+  const retry = await createSale(db, {
+    saleRequestId: 'customer-sale', customerId, customerName: 'different input name',
+    items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash',
+  });
+  assert.deepEqual(retry, sale);
+  await assert.rejects(createSale(db, {
+    saleRequestId: 'customer-sale', customerId: null,
+    items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash',
+  }), /different customer/);
+});
+
+test('sale cart stores selected customer identity and supports walk-in clearing', () => {
+  const selected = setCustomer(EMPTY_SALE_CART, 4, 'Acme Retail');
+  assert.deepEqual(selected, { customerId: 4, customerName: 'Acme Retail', items: [] });
+  assert.deepEqual(clearCustomer(selected), EMPTY_SALE_CART);
+});
+
+test('sales reject missing and archived customers without changing the cart transaction', async (t) => {
+  const { db, id } = await setup(t);
+  await assert.rejects(createSale(db, {
+    saleRequestId: 'missing-customer', customerId: 999,
+    items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash',
+  }), /Customer is no longer active/);
+  const customerId = await createCustomer(db, { name: 'Archived Customer' });
+  await archiveCustomer(db, customerId);
+  await assert.rejects(createSale(db, {
+    saleRequestId: 'archived-customer', customerId,
+    items: [item(id, 1, 1, 200, 1)], paymentMethod: 'cash',
+  }), /Customer is no longer active/);
+  assert.equal((await db.getFirstAsync('SELECT COUNT(*) AS count FROM sales')).count, 0);
+  assert.equal((await db.getFirstAsync('SELECT quantity FROM product_stock WHERE product_id = ?', [id])).quantity, 10);
 });
 
 test('mixed units deduct primary stock and use primary-unit cost', async (t) => {
