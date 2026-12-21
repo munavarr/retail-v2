@@ -19,6 +19,7 @@ export interface SaleHistoryFilters {
   fromDate?: string;
   toDate?: string;
   paymentMethod?: PaymentMethod;
+  paymentStatus?: SalePaymentStatus;
 }
 
 export interface SaleCartItem {

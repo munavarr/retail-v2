@@ -85,6 +85,13 @@ export async function getSalesHistory(db: SQLiteDatabase, filters: SaleHistoryFi
     conditions.push('EXISTS (SELECT 1 FROM sale_payments spf WHERE spf.sale_id = s.id AND spf.payment_method = ?)');
     params.push(filters.paymentMethod);
   }
+  if (filters.paymentStatus === 'paid') {
+    conditions.push('s.total = COALESCE((SELECT SUM(spf.amount) FROM sale_payments spf WHERE spf.sale_id = s.id), 0)');
+  } else if (filters.paymentStatus === 'partially_paid') {
+    conditions.push('COALESCE((SELECT SUM(spf.amount) FROM sale_payments spf WHERE spf.sale_id = s.id), 0) > 0 AND COALESCE((SELECT SUM(spf.amount) FROM sale_payments spf WHERE spf.sale_id = s.id), 0) < s.total');
+  } else if (filters.paymentStatus === 'unpaid') {
+    conditions.push('s.total > 0 AND COALESCE((SELECT SUM(spf.amount) FROM sale_payments spf WHERE spf.sale_id = s.id), 0) = 0');
+  }
   const rows = await db.getAllAsync<{
     id: number; invoice_number: string; customer_name: string | null; sale_date: string;
     total_amount: number; paid_amount: number; payment_method: PaymentMethod | null;
