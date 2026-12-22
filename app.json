@@ -7,9 +7,24 @@
     "expo-font",
     "expo-router",
     "expo-splash-screen",
-    "expo-sqlite"
+    "expo-sqlite",
+    "expo-updates"
   ],
   "android": {
     "package": "com.mnvrk.retailmanagementsystem"
+  },
+  "runtimeVersion": "1.0.0",
+  "updates": {
+    "url": "https://u.expo.dev/475a293b-e399-4394-98b6-03d818c6568c"
+  },
+  "extra": {
+    "router": {
+      "asyncRoutes": {
+        "web": true
+      }
+    },
+    "eas": {
+      "projectId": "475a293b-e399-4394-98b6-03d818c6568c"
+    }
   }
 }

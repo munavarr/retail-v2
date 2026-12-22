@@ -1,6 +1,6 @@
 allowBuilds:
-  dtrace-provider: set this to true or false
-  protobufjs: set this to true or false
+  dtrace-provider: true
+  protobufjs: false
 minimumReleaseAgeExclude:
   - '@expo/config-plugins@59.0.2 || 59.0.3'
   - '@expo/config-types@59.0.2'
